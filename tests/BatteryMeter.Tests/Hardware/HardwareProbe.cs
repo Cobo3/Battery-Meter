@@ -1,4 +1,5 @@
 using BatteryMeter.Batteries;
+using BatteryMeter.Bluetooth;
 using BatteryMeter.Logitech;
 
 namespace BatteryMeter.Tests.Hardware;
@@ -19,6 +20,9 @@ public class HardwareProbe
 
         Print(await new LogitechBatterySource().ReadAsync(CancellationToken.None));
     }
+
+    [Test]
+    public async Task Bluetooth() => Print(await new BluetoothBatterySource().ReadAsync(CancellationToken.None));
 
     static void Print(IReadOnlyList<DeviceBattery> devices)
     {

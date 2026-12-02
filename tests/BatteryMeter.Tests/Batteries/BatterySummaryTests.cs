@@ -1,0 +1,88 @@
+using BatteryMeter.Batteries;
+
+namespace BatteryMeter.Tests.Batteries;
+
+public class BatterySummaryTests
+{
+    static DeviceBattery Device(string name, int percent, ChargeState charge = ChargeState.Discharging, bool approximate = false) =>
+        new(name, name, DeviceKind.Mouse, new BatteryReading(percent, charge, approximate));
+
+    [Test]
+    public void MostUrgent_IsTheLowest()
+    {
+        var devices = new[] { Device("A", 60), Device("B", 30), Device("C", 45) };
+
+        Assert.That(BatterySummary.MostUrgent(devices)?.Name, Is.EqualTo("B"));
+    }
+
+    [Test]
+    public void MostUrgent_SkipsChargingAndFullDevices()
+    {
+        var devices = new[] { Device("A", 60), Device("Charging", 10, ChargeState.Charging), Device("Full", 5, ChargeState.Full) };
+
+        Assert.That(BatterySummary.MostUrgent(devices)?.Name, Is.EqualTo("A"));
+    }
+
+    [Test]
+    public void MostUrgent_AllCharging_IsTheLowestAnyway()
+    {
+        var devices = new[] { Device("A", 60, ChargeState.Charging), Device("B", 20, ChargeState.Charging) };
+
+        Assert.That(BatterySummary.MostUrgent(devices)?.Name, Is.EqualTo("B"));
+    }
+
+    [Test]
+    public void MostUrgent_NoDevices_IsNull()
+    {
+        Assert.That(BatterySummary.MostUrgent([]), Is.Null);
+    }
+
+    [TestCase(15, ChargeState.Discharging, true, TestName = "IsLow_AtThreshold_IsLow")]
+    [TestCase(16, ChargeState.Discharging, false, TestName = "IsLow_AboveThreshold_IsNotLow")]
+    [TestCase(5, ChargeState.Unknown, true, TestName = "IsLow_UnknownCharge_IsLow")]
+    [TestCase(5, ChargeState.Charging, false, TestName = "IsLow_Charging_IsNotLow")]
+    public void IsLow(int percent, ChargeState charge, bool expected)
+    {
+        Assert.That(BatterySummary.IsLow(new BatteryReading(percent, charge)), Is.EqualTo(expected));
+    }
+
+    [TestCase(false, "35%", TestName = "PercentText_Exact_IsPlain")]
+    [TestCase(true, "~35%", TestName = "PercentText_Approximate_HasTilde")]
+    public void PercentText(bool approximate, string expected)
+    {
+        Assert.That(BatterySummary.PercentText(new BatteryReading(35, ChargeState.Discharging, approximate)), Is.EqualTo(expected));
+    }
+
+    [TestCase(ChargeState.Charging, "Charging")]
+    [TestCase(ChargeState.Full, "Fully charged")]
+    [TestCase(ChargeState.Discharging, null)]
+    [TestCase(ChargeState.Unknown, null)]
+    public void ChargeText(ChargeState charge, string? expected)
+    {
+        Assert.That(BatterySummary.ChargeText(charge), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void Tooltip_ListsEveryDeviceOnItsOwnLine()
+    {
+        var devices = new[] { Device("MX Keys S", 65, ChargeState.Charging), Device("G733", 35, approximate: true) };
+
+        Assert.That(BatterySummary.Tooltip(devices), Is.EqualTo("MX Keys S 65% (charging)\nG733 ~35%"));
+    }
+
+    [Test]
+    public void Tooltip_NoDevices_SaysSo()
+    {
+        Assert.That(BatterySummary.Tooltip([]), Is.EqualTo("Battery Meter: no devices found"));
+    }
+
+    [Test]
+    public void Tooltip_TooLongForWindows_IsCutWithEllipsis()
+    {
+        var devices = Enumerable.Range(1, 10).Select(i => Device($"A device with a long name {i}", 50)).ToList();
+
+        var tooltip = BatterySummary.Tooltip(devices);
+
+        Assert.That((tooltip.Length, tooltip[^1]), Is.EqualTo((BatterySummary.MaxTooltipLength, '…')));
+    }
+}
