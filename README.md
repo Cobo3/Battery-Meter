@@ -11,7 +11,8 @@ headsets, controllers.
   level and when it was last seen.
 - **Shortcut**: none by default. Right-click > *Set shortcut…* and press the combination you want
   (Ctrl, Alt or Win plus a key); it's saved as soon as you press it, and from then on it opens the
-  popup from anywhere. While that window is open it takes every key, so Win combinations that
+  popup from anywhere. The window stays open, saying it saved, so you can press another one; Esc, Close
+  or clicking elsewhere closes it. While that window is open it takes every key, so Win combinations that
   Windows uses itself can be pressed too (Windows then says whether it lets them go).
 - **Right-click menu**: Show devices, Refresh, Set shortcut…, Start with Windows, Exit.
 - **Starts with Windows** from its first run; untick it in the menu to stop that.

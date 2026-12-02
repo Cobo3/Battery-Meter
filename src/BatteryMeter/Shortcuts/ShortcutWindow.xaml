@@ -30,7 +30,7 @@
         <TextBlock x:Name="Hint" Foreground="{StaticResource SecondaryText}" FontSize="11" Margin="0,6,0,12" TextWrapping="Wrap" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="RemoveButton" Content="Remove shortcut" Click="OnRemoveClick" />
-            <Button Content="Cancel" Click="OnCancelClick" />
+            <Button Content="Close" Click="OnCloseClick" />
         </StackPanel>
     </StackPanel>
 </Window>

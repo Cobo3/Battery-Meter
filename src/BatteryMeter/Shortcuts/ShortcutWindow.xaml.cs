@@ -5,17 +5,20 @@ using BatteryMeter.Popup;
 
 namespace BatteryMeter.Shortcuts;
 
-/// <summary>Records a new shortcut from the keys the user presses.</summary>
+/// <summary>
+/// Records a new shortcut from the keys the user presses. It stays open after saving one, so the user sees
+/// it worked and can try another; Esc, Close or clicking elsewhere closes it.
+/// </summary>
 internal partial class ShortcutWindow : Window
 {
-    const string RequirementHint = "Use Ctrl, Alt or Win together with another key. Esc cancels.";
+    const string RequirementHint = "Use Ctrl, Alt or Win together with another key. Esc closes.";
 
     readonly ShortcutService shortcuts;
     readonly Action<Shortcut?> saved;
     readonly HeldModifiers held = new();
     KeyboardCapture? capture;
 
-    /// <param name="saved">Called with the new shortcut (null when removed) once Windows accepted it.</param>
+    /// <param name="saved">Called with each new shortcut (null when removed) once Windows accepted it.</param>
     public ShortcutWindow(ShortcutService shortcuts, Action<Shortcut?> saved)
     {
         InitializeComponent();
@@ -86,11 +89,13 @@ internal partial class ShortcutWindow : Window
         Save(null);
     }
 
-    void OnCancelClick(object sender, RoutedEventArgs e) => Close();
+    void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 
     void Save(Shortcut? shortcut)
     {
         saved(shortcut);
-        Close();
+        Combination.Text = shortcut?.ToString() ?? "None";
+        ShowHint(shortcut is null ? "Shortcut removed. Press a combination to set a new one." : "Saved. Press another combination to change it.");
+        RemoveButton.IsEnabled = shortcut is not null;
     }
 }
