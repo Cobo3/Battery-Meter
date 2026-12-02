@@ -80,5 +80,6 @@ dotnet test --filter Category=Hardware --logger "console;verbosity=detailed"
 - `src/BatteryMeter/Bluetooth`: Windows' Bluetooth battery property.
 - `src/BatteryMeter/Tray`, `Popup`, `Shortcuts`, `Settings`: the UI and what it remembers.
 - `tools/make-icon.ps1`: draws `app.ico`.
+- `tools/bluetooth-report.ps1`: lists the Bluetooth devices Windows knows, with the battery level and connection state Battery Meter reads; send it to someone whose device is missing.
 
 Adding a vendor means writing another `IBatterySource` and registering it in `App.xaml.cs`.
