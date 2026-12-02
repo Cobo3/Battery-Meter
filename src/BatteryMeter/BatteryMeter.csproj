@@ -16,7 +16,7 @@
     <!-- Shown in the exe's properties and in Task Manager. -->
     <Product>Battery Meter</Product>
     <AssemblyTitle>Battery Meter</AssemblyTitle>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
