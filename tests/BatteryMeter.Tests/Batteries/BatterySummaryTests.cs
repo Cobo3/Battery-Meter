@@ -39,6 +39,48 @@ public class BatterySummaryTests
         Assert.That(BatterySummary.Lowest([]), Is.Null);
     }
 
+    [Test]
+    public void IconFill_NoDevices_IsPlain()
+    {
+        Assert.That(BatterySummary.IconFill([]), Is.EqualTo(IconFill.Plain));
+    }
+
+    [Test]
+    public void IconFill_NothingCharging_IsPlain()
+    {
+        Assert.That(BatterySummary.IconFill([Device("A", 60), Device("B", 90, ChargeState.Full)]), Is.EqualTo(IconFill.Plain));
+    }
+
+    [Test]
+    public void IconFill_AnotherDeviceThanTheLowestCharging_IsCharging()
+    {
+        var devices = new[] { Device("Lowest", 60), Device("Charging", 95, ChargeState.Charging) };
+
+        Assert.That(BatterySummary.IconFill(devices), Is.EqualTo(IconFill.Charging));
+    }
+
+    [Test]
+    public void IconFill_LowestChargingWhileLow_IsCharging()
+    {
+        Assert.That(BatterySummary.IconFill([Device("A", 60), Device("Charging", 5, ChargeState.Charging)]), Is.EqualTo(IconFill.Charging));
+    }
+
+    [Test]
+    public void IconFill_LowestLowWhileAnotherCharges_IsLow()
+    {
+        var devices = new[] { Device("Low", 10), Device("Charging", 95, ChargeState.Charging) };
+
+        Assert.That(BatterySummary.IconFill(devices), Is.EqualTo(IconFill.Low));
+    }
+
+    [Test]
+    public void IconFill_ChargingWhenLastSeenButNotConnected_IsPlain()
+    {
+        var devices = new[] { Device("A", 60), Device("Asleep", 80, ChargeState.Charging, connected: false) };
+
+        Assert.That(BatterySummary.IconFill(devices), Is.EqualTo(IconFill.Plain));
+    }
+
     [TestCase(15, ChargeState.Discharging, true, TestName = "IsLow_AtThreshold_IsLow")]
     [TestCase(16, ChargeState.Discharging, false, TestName = "IsLow_AboveThreshold_IsNotLow")]
     [TestCase(5, ChargeState.Unknown, true, TestName = "IsLow_UnknownCharge_IsLow")]

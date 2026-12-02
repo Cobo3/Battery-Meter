@@ -65,7 +65,7 @@ internal sealed class TrayIcon : IDisposable
     {
         var devices = monitor.Devices;
         var lowest = BatterySummary.Lowest(devices)?.Device.Battery;
-        var newIcon = TrayIconRenderer.Render(lowest?.Percent, lowest is not null && BatterySummary.IsLow(lowest), SystemInformation.SmallIconSize.Width);
+        var newIcon = TrayIconRenderer.Render(lowest?.Percent, BatterySummary.IconFill(devices), SystemInformation.SmallIconSize.Width);
         notifyIcon.Icon = newIcon;
         currentIcon?.Dispose();
         currentIcon = newIcon;

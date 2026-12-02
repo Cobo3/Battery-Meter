@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
+using BatteryMeter.Batteries;
 using Microsoft.Win32;
 
 namespace BatteryMeter.Tray;
@@ -9,10 +10,11 @@ namespace BatteryMeter.Tray;
 internal static class TrayIconRenderer
 {
     static readonly Color lowColor = Color.FromArgb(255, 99, 71);
+    static readonly Color chargingColor = Color.FromArgb(108, 203, 95);
 
     /// <param name="percent">Null when there are no devices: draws a faded, empty battery.</param>
     /// <param name="size">Icon side in pixels; the drawing is designed on a 16-pixel grid and scaled.</param>
-    public static Icon Render(int? percent, bool isLow, int size)
+    public static Icon Render(int? percent, IconFill fill, int size)
     {
         using var bitmap = new Bitmap(size, size);
         using (var graphics = Graphics.FromImage(bitmap))
@@ -34,8 +36,13 @@ internal static class TrayIconRenderer
             {
                 const float innerWidth = 10;
                 var width = Math.Max(1, innerWidth * Math.Clamp(level, 0, 100) / 100f);
-                using var fill = new SolidBrush(isLow ? lowColor : color);
-                graphics.FillRectangle(fill, 2, 6, width, 4);
+                using var fillBrush = new SolidBrush(fill switch
+                {
+                    IconFill.Low => lowColor,
+                    IconFill.Charging => chargingColor,
+                    _ => color,
+                });
+                graphics.FillRectangle(fillBrush, 2, 6, width, 4);
             }
         }
 

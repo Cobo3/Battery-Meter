@@ -1,5 +1,15 @@
 namespace BatteryMeter.Batteries;
 
+public enum IconFill
+{
+    /// <summary>The taskbar's own text colour.</summary>
+    Plain,
+    /// <summary>The lowest device needs charging soon.</summary>
+    Low,
+    /// <summary>A connected device is charging.</summary>
+    Charging,
+}
+
 /// <summary>How batteries read as words and in the tray icon.</summary>
 internal static class BatterySummary
 {
@@ -14,6 +24,16 @@ internal static class BatterySummary
     /// </returns>
     public static MonitoredDevice? Lowest(IReadOnlyList<MonitoredDevice> devices) =>
         devices.MinBy(device => device.Device.Battery.Percent);
+
+    /// <summary>
+    /// How the tray icon fills its battery, drawn to the lowest level. Charging shows whichever device
+    /// charges, unless the lowest one needs charging: that is the more urgent news.
+    /// A disconnected device's last "charging" is stale and doesn't count.
+    /// </summary>
+    public static IconFill IconFill(IReadOnlyList<MonitoredDevice> devices) =>
+        Lowest(devices) is { } lowest && IsLow(lowest.Device.Battery) ? Batteries.IconFill.Low
+        : devices.Any(device => device.IsConnected && device.Device.Battery.Charge == ChargeState.Charging) ? Batteries.IconFill.Charging
+        : Batteries.IconFill.Plain;
 
     /// <summary>Needs charging soon: worth showing in red.</summary>
     public static bool IsLow(BatteryReading battery) =>

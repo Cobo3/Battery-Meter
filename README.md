@@ -3,8 +3,9 @@
 A Windows tray app that shows the battery level of your wireless devices: mice, keyboards,
 headsets, controllers.
 
-- **Tray icon**: a battery filled to the lowest level among all devices, charging or not. It turns
-  red at 15% or less unless that device is charging. Hover for the full list.
+- **Tray icon**: a battery filled to the lowest level among all devices, charging or not. The fill
+  turns green while any connected device charges, and red when the lowest is at 15% or less and not
+  charging (red wins over green). Hover for the full list.
 - **Popup**: left-click the icon to see every device. Escape or clicking elsewhere closes it.
   A device that is asleep, off or out of range stays in the list, greyed out, with its last known
   level and when it was last seen.
