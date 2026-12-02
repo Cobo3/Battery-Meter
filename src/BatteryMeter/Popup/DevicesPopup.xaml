@@ -15,13 +15,42 @@
         <SolidColorBrush x:Key="Fill" Color="#4CC2FF" />
         <SolidColorBrush x:Key="LowFill" Color="#FF6347" />
         <SolidColorBrush x:Key="DisconnectedFill" Color="#9A9A9A" />
+
+        <!-- The stock template paints a disabled button light grey and a hovered one light blue. -->
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource SecondaryText}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#3A3A3A" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#333333" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Chrome" Property="Background" Value="Transparent" />
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <StackPanel Margin="16,12,16,14">
         <DockPanel Margin="0,0,0,6">
             <Button x:Name="RefreshButton" DockPanel.Dock="Right" Click="OnRefreshClick" ToolTip="Refresh"
                     FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" FontSize="12" Padding="6,4"
-                    Background="Transparent" BorderThickness="0" Foreground="{StaticResource SecondaryText}" Cursor="Hand" />
+                    Style="{StaticResource IconButton}" />
             <TextBlock Text="Battery Meter" Foreground="{StaticResource SecondaryText}" FontSize="12" VerticalAlignment="Center" />
         </DockPanel>
 
