@@ -1,10 +1,10 @@
 ﻿using System.Windows;
-using System.Windows.Input;
 using System.Windows.Threading;
 using BatteryMeter.Batteries;
 using BatteryMeter.Bluetooth;
 using BatteryMeter.Logitech;
 using BatteryMeter.Popup;
+using BatteryMeter.Settings;
 using BatteryMeter.Shortcuts;
 using BatteryMeter.Tray;
 
@@ -12,15 +12,12 @@ namespace BatteryMeter;
 
 public partial class App : Application
 {
-    const ModifierKeys ShortcutModifiers = ModifierKeys.Windows | ModifierKeys.Shift;
-    const Key ShortcutKey = Key.B;
-
     /// <summary>Keeps the tray icon current while the popup is closed.</summary>
     static readonly TimeSpan backgroundRefreshInterval = TimeSpan.FromMinutes(5);
 
     Mutex? singleInstance;
     TrayIcon? trayIcon;
-    GlobalHotkey? hotkey;
+    ShortcutService? shortcuts;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -33,11 +30,32 @@ public partial class App : Application
             return;
         }
 
-        var monitor = new BatteryMonitor([new LogitechBatterySource(), new BluetoothBatterySource()]);
+        var settingsStore = SettingsStore.ForCurrentUser();
+        var settings = settingsStore.Load();
+        var autoStart = AutoStart.ForThisExecutable();
+#if !DEBUG
+        // Debug builds leave it alone: they would point Windows at the build folder.
+        settings = autoStart.ApplyAtStartup(settings);
+        settingsStore.Save(settings);
+#endif
+
+        var monitor = new BatteryMonitor([new LogitechBatterySource(), new BluetoothBatterySource()], TimeProvider.System);
         var popup = new DevicesPopup(monitor);
-        hotkey = new GlobalHotkey(ShortcutModifiers, ShortcutKey, popup.ShowPopup);
-        var shortcutText = hotkey.IsRegistered ? hotkey.DisplayText : $"{hotkey.DisplayText} taken by another app";
-        trayIcon = new TrayIcon(monitor, shortcutText, popup.Toggle, Shutdown);
+        shortcuts = new ShortcutService(popup.ShowPopup);
+        shortcuts.Load(settings.Shortcut);
+
+        void SetShortcut()
+        {
+            var window = new ShortcutWindow(shortcuts, shortcut =>
+            {
+                settings = settings with { Shortcut = shortcut };
+                settingsStore.Save(settings);
+            });
+            window.Show();
+            window.Activate(); // It listens to the keyboard.
+        }
+
+        trayIcon = new TrayIcon(monitor, shortcuts, autoStart, popup.Toggle, SetShortcut, Shutdown);
 
         var timer = new DispatcherTimer { Interval = backgroundRefreshInterval };
         timer.Tick += (_, _) => monitor.RefreshAsync();
@@ -48,7 +66,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         trayIcon?.Dispose();
-        hotkey?.Dispose();
+        shortcuts?.Dispose();
         singleInstance?.Dispose();
         base.OnExit(e);
     }

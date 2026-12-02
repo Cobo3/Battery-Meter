@@ -10,6 +10,13 @@
     <!-- Only for NotifyIcon, the tray icon; everything else is WPF. -->
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Drawn by tools/make-icon.ps1. -->
+    <ApplicationIcon>app.ico</ApplicationIcon>
+
+    <!-- Shown in the exe's properties and in Task Manager. -->
+    <Product>Battery Meter</Product>
+    <AssemblyTitle>Battery Meter</AssemblyTitle>
+    <Version>1.1.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

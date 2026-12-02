@@ -14,6 +14,7 @@
         <SolidColorBrush x:Key="Track" Color="#454545" />
         <SolidColorBrush x:Key="Fill" Color="#4CC2FF" />
         <SolidColorBrush x:Key="LowFill" Color="#FF6347" />
+        <SolidColorBrush x:Key="DisconnectedFill" Color="#9A9A9A" />
     </Window.Resources>
 
     <StackPanel Margin="16,12,16,14">
@@ -28,6 +29,15 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type popup:DeviceRow}">
                     <Grid Margin="0,7">
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsConnected}" Value="False">
+                                        <Setter Property="Opacity" Value="0.5" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="30" />
                             <ColumnDefinition Width="*" />
@@ -45,15 +55,19 @@
                                             <DataTrigger Binding="{Binding IsLow}" Value="True">
                                                 <Setter Property="Foreground" Value="{StaticResource LowFill}" />
                                             </DataTrigger>
+                                            <!-- After IsLow, so a disconnected device is grey even when low. -->
+                                            <DataTrigger Binding="{Binding IsConnected}" Value="False">
+                                                <Setter Property="Foreground" Value="{StaticResource DisconnectedFill}" />
+                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </ProgressBar.Style>
                             </ProgressBar>
-                            <TextBlock Text="{Binding ChargeText}" Foreground="{StaticResource SecondaryText}" FontSize="11" Margin="0,3,0,0">
+                            <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource SecondaryText}" FontSize="11" Margin="0,3,0,0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding ChargeText}" Value="{x:Null}">
+                                            <DataTrigger Binding="{Binding StatusText}" Value="{x:Null}">
                                                 <Setter Property="Visibility" Value="Collapsed" />
                                             </DataTrigger>
                                         </Style.Triggers>

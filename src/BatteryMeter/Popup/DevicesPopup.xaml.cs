@@ -7,8 +7,6 @@ namespace BatteryMeter.Popup;
 /// <summary>The device list that opens above the notification area, like the Windows flyouts.</summary>
 internal partial class DevicesPopup : Window
 {
-    const double ScreenEdgeMargin = 12;
-
     /// <summary>
     /// Clicking the tray icon while the popup is open first deactivates (and hides) it, then
     /// reports the click. A click this soon after hiding is that same click: it must not reopen it.
@@ -24,7 +22,7 @@ internal partial class DevicesPopup : Window
         this.monitor = monitor;
         monitor.Changed += ShowDevices;
         Deactivated += (_, _) => HidePopup();
-        SizeChanged += (_, _) => KeepInCorner();
+        SizeChanged += (_, _) => ScreenCorner.Place(this);
         ShowDevices();
     }
 
@@ -38,8 +36,9 @@ internal partial class DevicesPopup : Window
 
     public void ShowPopup()
     {
+        ShowDevices(); // "Last seen" times have moved on since the last refresh.
         Show();
-        KeepInCorner();
+        ScreenCorner.Place(this);
         Activate();
         _ = monitor.RefreshAsync();
     }
@@ -52,20 +51,13 @@ internal partial class DevicesPopup : Window
         hiddenAt = DateTime.UtcNow;
     }
 
-    /// <summary>Bottom right of the primary screen's work area, so it sits above the clock and grows upwards.</summary>
-    void KeepInCorner()
-    {
-        var workArea = SystemParameters.WorkArea;
-        Left = workArea.Right - ActualWidth - ScreenEdgeMargin;
-        Top = workArea.Bottom - ActualHeight - ScreenEdgeMargin;
-    }
-
     void ShowDevices()
     {
         var devices = monitor.Devices;
-        DeviceList.ItemsSource = devices.Select(DeviceRow.From).ToList();
+        var now = monitor.Now;
+        DeviceList.ItemsSource = devices.Select(device => DeviceRow.From(device, now)).ToList();
         StatusText.Text = monitor.IsRefreshing && devices.Count == 0 ? "Looking for devices…"
-            : devices.Count == 0 ? "No devices with a battery found. Devices that are off or asleep don't show up."
+            : devices.Count == 0 ? "No devices with a battery found. Devices that are off or asleep show up once they're on."
             : "";
         StatusText.Visibility = StatusText.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         RefreshButton.IsEnabled = !monitor.IsRefreshing;

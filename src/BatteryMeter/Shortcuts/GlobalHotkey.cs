@@ -17,27 +17,14 @@ internal sealed class GlobalHotkey : IDisposable
 
     /// <summary>False when another app already owns the shortcut.</summary>
     public bool IsRegistered { get; }
-    public string DisplayText { get; }
 
-    public GlobalHotkey(ModifierKeys modifiers, Key key, Action pressed)
+    public GlobalHotkey(Shortcut shortcut, Action pressed)
     {
         this.pressed = pressed;
-        DisplayText = Describe(modifiers, key);
         window = new HwndSource(new HwndSourceParameters("Battery Meter hotkey") { ParentWindow = messageOnlyParent });
         window.AddHook(OnMessage);
         // WPF's ModifierKeys values match RegisterHotKey's MOD_ALT/CONTROL/SHIFT/WIN.
-        IsRegistered = RegisterHotKey(window.Handle, HotkeyId, (uint)modifiers | ModNoRepeat, (uint)KeyInterop.VirtualKeyFromKey(key));
-    }
-
-    internal static string Describe(ModifierKeys modifiers, Key key)
-    {
-        var parts = new List<string>();
-        if (modifiers.HasFlag(ModifierKeys.Windows)) parts.Add("Win");
-        if (modifiers.HasFlag(ModifierKeys.Control)) parts.Add("Ctrl");
-        if (modifiers.HasFlag(ModifierKeys.Alt)) parts.Add("Alt");
-        if (modifiers.HasFlag(ModifierKeys.Shift)) parts.Add("Shift");
-        parts.Add(key.ToString());
-        return string.Join("+", parts);
+        IsRegistered = RegisterHotKey(window.Handle, HotkeyId, (uint)shortcut.Modifiers | ModNoRepeat, (uint)KeyInterop.VirtualKeyFromKey(shortcut.Key));
     }
 
     IntPtr OnMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)

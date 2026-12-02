@@ -17,10 +17,20 @@ See README.md for what the app does and how it is laid out.
 - Only one refresh at a time (`BatteryMonitor` joins the running one): two channels with the same software
   id on one device would take each other's replies.
 
+## App behaviour worth knowing
+- Start with Windows is applied only in Release builds (`#if !DEBUG` in `App.xaml.cs`): a Debug run would
+  point the Run key at the build folder. Test it with the published exe.
+- Disconnected devices are remembered for the session only (`BatteryMonitor`), not saved to disk.
+- The shareable exe is `dotnet publish src/BatteryMeter -p:PublishProfile=Shareable` (self-contained single
+  file, ~80 MB). WPF can't be trimmed; a framework-dependent build would be ~3 MB but needs the .NET 10
+  Desktop Runtime installed.
+
 ## Testing
 - Every new test must be seen failing once. For tests written after the code, break the code on purpose
   (mutations of single lines, reverted with git) and check each test fails at least once.
 - `[Explicit, Category("Hardware")]` probes in `tests/.../Hardware` read the real devices; use them to check
   protocol changes on Toni's machine.
+- Shortcut tests register real hotkeys (Ctrl+Alt+Shift+F23/F24) on an STA thread; a second registration of
+  the same combination in the process stands in for "another app holds it".
 - UI looks are checked by eye (run the app, open the popup); behaviour behind it lives in testable classes
   (`BatterySummary`, `BatteryMonitor`, `DeviceRow`).

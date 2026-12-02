@@ -1,6 +1,6 @@
 namespace BatteryMeter.Batteries;
 
-/// <summary>What the tray icon shows: the battery that needs attention first.</summary>
+/// <summary>How batteries read as words and in the tray icon.</summary>
 internal static class BatterySummary
 {
     /// <summary>Windows truncates tray tooltips longer than this.</summary>
@@ -9,14 +9,11 @@ internal static class BatterySummary
     const int LowPercent = 15;
 
     /// <returns>
-    /// The lowest battery among devices running on it, since one that is charging is already taken
-    /// care of; the lowest overall if all are charging. Null when there are no devices.
+    /// The lowest battery, whether the device is charging or not connected right now.
+    /// Null when there are no devices.
     /// </returns>
-    public static DeviceBattery? MostUrgent(IReadOnlyList<DeviceBattery> devices)
-    {
-        var onBattery = devices.Where(device => device.Battery.Charge is not (ChargeState.Charging or ChargeState.Full)).ToList();
-        return (onBattery.Count > 0 ? onBattery : devices).MinBy(device => device.Battery.Percent);
-    }
+    public static MonitoredDevice? Lowest(IReadOnlyList<MonitoredDevice> devices) =>
+        devices.MinBy(device => device.Device.Battery.Percent);
 
     /// <summary>Needs charging soon: worth showing in red.</summary>
     public static bool IsLow(BatteryReading battery) =>
@@ -32,13 +29,31 @@ internal static class BatterySummary
         _ => null,
     };
 
-    public static string Tooltip(IReadOnlyList<DeviceBattery> devices)
+    public static string LastSeenText(DateTimeOffset lastSeen, DateTimeOffset now)
+    {
+        var ago = now - lastSeen;
+        return ago.TotalMinutes < 1 ? "Last seen just now"
+            : ago.TotalHours < 1 ? $"Last seen {(int)ago.TotalMinutes} min ago"
+            : ago.TotalDays < 1 ? $"Last seen {(int)ago.TotalHours} h ago"
+            : (int)ago.TotalDays == 1 ? "Last seen 1 day ago"
+            : $"Last seen {(int)ago.TotalDays} days ago";
+    }
+
+    public static string Tooltip(IReadOnlyList<MonitoredDevice> devices)
     {
         if (devices.Count == 0)
             return "Battery Meter: no devices found";
 
-        var lines = devices.Select(device => $"{device.Name} {PercentText(device.Battery)}" + (device.Battery.Charge == ChargeState.Charging ? " (charging)" : ""));
-        var tooltip = string.Join("\n", lines);
+        var tooltip = string.Join("\n", devices.Select(TooltipLine));
         return tooltip.Length <= MaxTooltipLength ? tooltip : tooltip[..(MaxTooltipLength - 1)] + "…";
+    }
+
+    static string TooltipLine(MonitoredDevice monitored)
+    {
+        var (device, _, isConnected) = monitored;
+        var state = !isConnected ? " (not connected)"
+            : device.Battery.Charge == ChargeState.Charging ? " (charging)"
+            : "";
+        return $"{device.Name} {PercentText(device.Battery)}{state}";
     }
 }

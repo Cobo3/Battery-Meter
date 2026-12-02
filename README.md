@@ -3,14 +3,29 @@
 A Windows tray app that shows the battery level of your wireless devices: mice, keyboards,
 headsets, controllers.
 
-- **Tray icon**: a battery filled to the lowest level among devices running on battery
-  (charging ones are already taken care of). It turns red at 15% or less. Hover for the full list.
-- **Popup**: left-click the icon, or press **Win+Shift+B** from anywhere, to see every device.
-  Escape or clicking elsewhere closes it.
-- **Right-click menu**: Refresh, Start with Windows, Exit.
+- **Tray icon**: a battery filled to the lowest level among all devices, charging or not. It turns
+  red at 15% or less unless that device is charging. Hover for the full list.
+- **Popup**: left-click the icon to see every device. Escape or clicking elsewhere closes it.
+  A device that is asleep, off or out of range stays in the list, greyed out, with its last known
+  level and when it was last seen.
+- **Shortcut**: none by default. Right-click > *Set shortcut…* and press the combination you want
+  (Ctrl, Alt or Win plus a key); from then on it opens the popup from anywhere.
+- **Right-click menu**: Show devices, Refresh, Set shortcut…, Start with Windows, Exit.
+- **Starts with Windows** from its first run; untick it in the menu to stop that.
 
-Levels refresh every 5 minutes and whenever the popup opens. Devices that are off or asleep
-don't show up.
+Levels refresh every 5 minutes and whenever the popup opens. Settings live in
+`%AppData%\Battery Meter\settings.json`.
+
+## Sharing it
+
+```powershell
+dotnet publish src/BatteryMeter -p:PublishProfile=Shareable
+```
+
+This writes `publish\BatteryMeter.exe`: one file, about 80 MB, that runs on 64-bit Windows 10 or 11
+without installing anything. Put it somewhere permanent (start-with-Windows points at where it is)
+and run it. The exe is not code-signed, so Windows SmartScreen warns on first launch:
+*More info > Run anyway*.
 
 ## Supported devices
 
@@ -34,6 +49,9 @@ dotnet build
 dotnet run --project src/BatteryMeter
 ```
 
+Debug builds never touch the start-with-Windows entry, so running from the IDE doesn't point
+Windows at the build folder.
+
 ## Tests
 
 ```powershell
@@ -41,7 +59,9 @@ dotnet test
 ```
 
 The unit tests run the HID++ code against a simulated receiver (`tests/BatteryMeter.Tests/Logitech/SimulatedHidpp.cs`),
-so no hardware is needed. To see what the real devices on your machine report:
+so no hardware is needed. Shortcut tests register real (unused) Ctrl+Alt+Shift+F23/F24 shortcuts, and
+start-with-Windows tests write to `HKCU\Software\BatteryMeter.Tests`, deleted afterwards.
+To see what the real devices on your machine report:
 
 ```powershell
 dotnet test --filter Category=Hardware --logger "console;verbosity=detailed"
@@ -49,9 +69,10 @@ dotnet test --filter Category=Hardware --logger "console;verbosity=detailed"
 
 ## Layout
 
-- `src/BatteryMeter/Batteries`: the device model, the monitor that polls every source, and the tray/popup summaries.
+- `src/BatteryMeter/Batteries`: the device model, the monitor that polls every source and remembers disconnected devices, and the text/summaries.
 - `src/BatteryMeter/Logitech`: HID++ wire format, request/reply channel, battery features, HID transport.
 - `src/BatteryMeter/Bluetooth`: Windows' Bluetooth battery property.
-- `src/BatteryMeter/Tray`, `Popup`, `Shortcuts`: the UI.
+- `src/BatteryMeter/Tray`, `Popup`, `Shortcuts`, `Settings`: the UI and what it remembers.
+- `tools/make-icon.ps1`: draws `app.ico`.
 
 Adding a vendor means writing another `IBatterySource` and registering it in `App.xaml.cs`.

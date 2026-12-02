@@ -4,37 +4,39 @@ namespace BatteryMeter.Tests.Batteries;
 
 public class BatterySummaryTests
 {
-    static DeviceBattery Device(string name, int percent, ChargeState charge = ChargeState.Discharging, bool approximate = false) =>
-        new(name, name, DeviceKind.Mouse, new BatteryReading(percent, charge, approximate));
+    static readonly DateTimeOffset now = new(2026, 12, 2, 18, 0, 0, TimeSpan.Zero);
+
+    static MonitoredDevice Device(string name, int percent, ChargeState charge = ChargeState.Discharging, bool approximate = false, bool connected = true) =>
+        new(new DeviceBattery(name, name, DeviceKind.Mouse, new BatteryReading(percent, charge, approximate)), now, connected);
 
     [Test]
-    public void MostUrgent_IsTheLowest()
+    public void Lowest_IsTheLowest()
     {
         var devices = new[] { Device("A", 60), Device("B", 30), Device("C", 45) };
 
-        Assert.That(BatterySummary.MostUrgent(devices)?.Name, Is.EqualTo("B"));
+        Assert.That(BatterySummary.Lowest(devices)?.Device.Name, Is.EqualTo("B"));
     }
 
     [Test]
-    public void MostUrgent_SkipsChargingAndFullDevices()
+    public void Lowest_IncludesChargingDevices()
     {
-        var devices = new[] { Device("A", 60), Device("Charging", 10, ChargeState.Charging), Device("Full", 5, ChargeState.Full) };
+        var devices = new[] { Device("A", 60), Device("Charging", 10, ChargeState.Charging) };
 
-        Assert.That(BatterySummary.MostUrgent(devices)?.Name, Is.EqualTo("A"));
+        Assert.That(BatterySummary.Lowest(devices)?.Device.Name, Is.EqualTo("Charging"));
     }
 
     [Test]
-    public void MostUrgent_AllCharging_IsTheLowestAnyway()
+    public void Lowest_IncludesDisconnectedDevices()
     {
-        var devices = new[] { Device("A", 60, ChargeState.Charging), Device("B", 20, ChargeState.Charging) };
+        var devices = new[] { Device("A", 60), Device("Asleep", 10, connected: false) };
 
-        Assert.That(BatterySummary.MostUrgent(devices)?.Name, Is.EqualTo("B"));
+        Assert.That(BatterySummary.Lowest(devices)?.Device.Name, Is.EqualTo("Asleep"));
     }
 
     [Test]
-    public void MostUrgent_NoDevices_IsNull()
+    public void Lowest_NoDevices_IsNull()
     {
-        Assert.That(BatterySummary.MostUrgent([]), Is.Null);
+        Assert.That(BatterySummary.Lowest([]), Is.Null);
     }
 
     [TestCase(15, ChargeState.Discharging, true, TestName = "IsLow_AtThreshold_IsLow")]
@@ -62,12 +64,23 @@ public class BatterySummaryTests
         Assert.That(BatterySummary.ChargeText(charge), Is.EqualTo(expected));
     }
 
+    [TestCase(0, "Last seen just now", TestName = "LastSeenText_UnderAMinute_IsJustNow")]
+    [TestCase(59, "Last seen 59 min ago", TestName = "LastSeenText_UnderAnHour_IsMinutes")]
+    [TestCase(60, "Last seen 1 h ago", TestName = "LastSeenText_AnHour_IsHours")]
+    [TestCase(24 * 60 - 1, "Last seen 23 h ago", TestName = "LastSeenText_UnderADay_IsHours")]
+    [TestCase(24 * 60, "Last seen 1 day ago", TestName = "LastSeenText_ADay_IsSingular")]
+    [TestCase(3 * 24 * 60, "Last seen 3 days ago", TestName = "LastSeenText_Days_IsPlural")]
+    public void LastSeenText(int minutesAgo, string expected)
+    {
+        Assert.That(BatterySummary.LastSeenText(now - TimeSpan.FromMinutes(minutesAgo), now), Is.EqualTo(expected));
+    }
+
     [Test]
     public void Tooltip_ListsEveryDeviceOnItsOwnLine()
     {
-        var devices = new[] { Device("MX Keys S", 65, ChargeState.Charging), Device("G733", 35, approximate: true) };
+        var devices = new[] { Device("MX Keys S", 65, ChargeState.Charging), Device("G733", 35, approximate: true), Device("Earbuds", 45, connected: false) };
 
-        Assert.That(BatterySummary.Tooltip(devices), Is.EqualTo("MX Keys S 65% (charging)\nG733 ~35%"));
+        Assert.That(BatterySummary.Tooltip(devices), Is.EqualTo("MX Keys S 65% (charging)\nG733 ~35%\nEarbuds 45% (not connected)"));
     }
 
     [Test]

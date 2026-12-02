@@ -1,18 +1,32 @@
 namespace BatteryMeter.Batteries;
 
-/// <summary>Reads every source and keeps the latest devices. Used from the UI thread only.</summary>
-internal sealed class BatteryMonitor(IReadOnlyList<IBatterySource> sources)
+/// <param name="IsConnected">
+/// False for a device seen earlier that the last refresh did not reach (asleep, off, out of range):
+/// its battery is the last one read, at <paramref name="LastSeen"/>.
+/// </param>
+public sealed record MonitoredDevice(DeviceBattery Device, DateTimeOffset LastSeen, bool IsConnected = true);
+
+/// <summary>
+/// Reads every source and keeps the devices found, including the ones seen earlier that cannot be
+/// reached now. Used from the UI thread only.
+/// </summary>
+internal sealed class BatteryMonitor(IReadOnlyList<IBatterySource> sources, TimeProvider time)
 {
     static readonly DeviceKind[] kindOrder = [DeviceKind.Keyboard, DeviceKind.Mouse, DeviceKind.Headset, DeviceKind.Gamepad, DeviceKind.Other, DeviceKind.Unknown];
 
     Task refreshing = Task.CompletedTask;
 
-    /// <summary>Keyboards first, then mice, headsets, gamepads and the rest; by name within each kind.</summary>
-    public IReadOnlyList<DeviceBattery> Devices { get; private set; } = [];
+    /// <summary>
+    /// Keyboards first, then mice, headsets, gamepads and the rest; by name within each kind.
+    /// Disconnected devices keep their place so rows don't jump around.
+    /// </summary>
+    public IReadOnlyList<MonitoredDevice> Devices { get; private set; } = [];
     public bool IsRefreshing { get; private set; }
 
     /// <summary>Raised on the thread that called <see cref="RefreshAsync"/> when a refresh starts and when it ends.</summary>
     public event Action? Changed;
+
+    public DateTimeOffset Now => time.GetUtcNow();
 
     /// <summary>
     /// Joins the refresh in progress instead of starting another one: two reads at once would
@@ -27,9 +41,14 @@ internal sealed class BatteryMonitor(IReadOnlyList<IBatterySource> sources)
         try
         {
             var perSource = await Task.WhenAll(sources.Select(ReadOrNothingAsync));
-            Devices = perSource.SelectMany(devices => devices)
-                .OrderBy(device => Array.IndexOf(kindOrder, device.Kind))
-                .ThenBy(device => device.Name, StringComparer.CurrentCultureIgnoreCase)
+            var now = time.GetUtcNow();
+            var connected = perSource.SelectMany(devices => devices).Select(device => new MonitoredDevice(device, now)).ToList();
+            var connectedIds = connected.Select(device => device.Device.Id).ToHashSet();
+            var disconnected = Devices.Where(known => !connectedIds.Contains(known.Device.Id)).Select(known => known with { IsConnected = false });
+
+            Devices = connected.Concat(disconnected)
+                .OrderBy(device => Array.IndexOf(kindOrder, device.Device.Kind))
+                .ThenBy(device => device.Device.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
         }
         finally
