@@ -26,6 +26,13 @@ See README.md for what the app does and how it is laid out.
   publish fails while that app is running, so ask him to quit it first. WPF can't be trimmed; a framework-dependent build would be ~3 MB but needs the .NET 10
   Desktop Runtime installed.
 
+## Releasing
+- A release is a "Version X.Y.Z" commit bumping `<Version>` in the csproj, an annotated tag `vX.Y.Z`
+  ("Battery Meter X.Y.Z"), and a GitHub release of the same name with `BatteryMeter.exe` attached. Its notes
+  keep the previous release's sections (What's new, Install, Use, Supported devices), written for users.
+- Build the release exe with `-p:PublishDir=<another folder>` added to the publish command: it doesn't touch
+  the running copy, so Toni needn't quit the app.
+
 ## Testing
 - Every new test must be seen failing once. For tests written after the code, break the code on purpose
   (mutations of single lines, reverted with git) and check each test fails at least once.
