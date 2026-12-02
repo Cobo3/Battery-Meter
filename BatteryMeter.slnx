@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BatteryMeter/BatteryMeter.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BatteryMeter.Tests/BatteryMeter.Tests.csproj" />
+  </Folder>
+</Solution>
