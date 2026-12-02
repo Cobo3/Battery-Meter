@@ -25,9 +25,10 @@ Levels refresh every 5 minutes and whenever the popup opens. Settings live in
 dotnet publish src/BatteryMeter -p:PublishProfile=Shareable
 ```
 
-This writes `publish\BatteryMeter.exe`: one file, about 80 MB, that runs on 64-bit Windows 10 or 11
-without installing anything. Put it somewhere permanent (start-with-Windows points at where it is)
-and run it. The exe is not code-signed, so Windows SmartScreen warns on first launch:
+This writes `%LocalAppData%\Programs\Battery Meter\BatteryMeter.exe`, where it runs from: one file,
+about 80 MB, that runs on 64-bit Windows 10 or 11 without installing anything. Quit the app before
+publishing over it. To share it, send that file; whoever gets it should put it somewhere permanent
+(start-with-Windows points at where it is) and run it. The exe is not code-signed, so Windows SmartScreen warns on first launch:
 *More info > Run anyway*.
 
 ## Supported devices

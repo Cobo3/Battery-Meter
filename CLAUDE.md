@@ -22,7 +22,8 @@ See README.md for what the app does and how it is laid out.
   point the Run key at the build folder. Test it with the published exe.
 - Disconnected devices are remembered for the session only (`BatteryMonitor`), not saved to disk.
 - The shareable exe is `dotnet publish src/BatteryMeter -p:PublishProfile=Shareable` (self-contained single
-  file, ~80 MB). WPF can't be trimmed; a framework-dependent build would be ~3 MB but needs the .NET 10
+  file, ~80 MB). It publishes straight to `%LocalAppData%\Programs\Battery Meter`, the copy Toni runs: the
+  publish fails while that app is running, so ask him to quit it first. WPF can't be trimmed; a framework-dependent build would be ~3 MB but needs the .NET 10
   Desktop Runtime installed.
 
 ## Testing
