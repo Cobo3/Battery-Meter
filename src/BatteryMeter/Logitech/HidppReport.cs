@@ -22,9 +22,6 @@ internal static class HidppReport
     public static byte[] Build(bool isLong, byte deviceIndex, byte featureIndex, byte function, byte softwareId, ReadOnlySpan<byte> parameters)
     {
         var report = new byte[isLong ? LongLength : ShortLength];
-        if (parameters.Length > report.Length - HeaderLength)
-            throw new ArgumentException($"{parameters.Length} parameter bytes do not fit in a {report.Length}-byte report.", nameof(parameters));
-
         report[0] = isLong ? LongId : ShortId;
         report[1] = deviceIndex;
         report[2] = featureIndex;
