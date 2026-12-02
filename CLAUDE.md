@@ -35,7 +35,10 @@ See README.md for what the app does and how it is laid out.
   while the window is open: the shell acts on Win+letter before any window sees it. WPF's `Keyboard.Modifiers`
   can't see swallowed keys, hence `HeldModifiers`.
 - Shortcut tests register real hotkeys (Ctrl+Alt+Shift+F23/F24) on an STA thread; a second registration of
-  the same combination in the process stands in for "another app holds it". `KeyboardCaptureTests` types F24
-  through `SendInput`, so it needs an interactive desktop (it goes Inconclusive without one).
+  the same combination in the process stands in for "another app holds it". `KeyboardCaptureTests` and
+  `ShortcutWindowTests` type through `SendInput` (`SimulatedKeyboard`), so they need an interactive desktop
+  (they go Inconclusive without one).
+- A WPF `HwndSource` is created `WS_VISIBLE` by default, and creating one activates it, even message-only:
+  `GlobalHotkey` passes no style, or the shortcut window (which closes on deactivation) closes mid-`TrySet`.
 - UI looks are checked by eye (run the app, open the popup); behaviour behind it lives in testable classes
   (`BatterySummary`, `BatteryMonitor`, `DeviceRow`).

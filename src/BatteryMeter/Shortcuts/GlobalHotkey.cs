@@ -21,7 +21,9 @@ internal sealed class GlobalHotkey : IDisposable
     public GlobalHotkey(Shortcut shortcut, Action pressed)
     {
         this.pressed = pressed;
-        window = new HwndSource(new HwndSourceParameters("Battery Meter hotkey") { ParentWindow = messageOnlyParent });
+        // No style: WPF's default, WS_VISIBLE, gets the window activated as it is created, taking the
+        // activation from the app's own windows (the shortcut window closes when it loses it).
+        window = new HwndSource(new HwndSourceParameters("Battery Meter hotkey") { ParentWindow = messageOnlyParent, WindowStyle = 0 });
         window.AddHook(OnMessage);
         // WPF's ModifierKeys values match RegisterHotKey's MOD_ALT/CONTROL/SHIFT/WIN.
         IsRegistered = RegisterHotKey(window.Handle, HotkeyId, (uint)shortcut.Modifiers | ModNoRepeat, (uint)KeyInterop.VirtualKeyFromKey(shortcut.Key));

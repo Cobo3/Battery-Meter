@@ -34,7 +34,14 @@ internal partial class ShortcutWindow : Window
             capture?.Dispose();
             shortcuts.Resume();
         };
-        Deactivated += (_, _) => Close();
+        // Closing deactivates the window too, and Close throws on a window already closing.
+        var closing = false;
+        Closing += (_, _) => closing = true;
+        Deactivated += (_, _) =>
+        {
+            if (!closing)
+                Close();
+        };
         SizeChanged += (_, _) => ScreenCorner.Place(this);
     }
 
