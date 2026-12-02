@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using BatteryMeter.Popup;
 
 namespace BatteryMeter.Shortcuts;
@@ -11,6 +12,8 @@ internal partial class ShortcutWindow : Window
 
     readonly ShortcutService shortcuts;
     readonly Action<Shortcut?> saved;
+    readonly HeldModifiers held = new();
+    KeyboardCapture? capture;
 
     /// <param name="saved">Called with the new shortcut (null when removed) once Windows accepted it.</param>
     public ShortcutWindow(ShortcutService shortcuts, Action<Shortcut?> saved)
@@ -20,22 +23,28 @@ internal partial class ShortcutWindow : Window
         this.saved = saved;
 
         Combination.Text = shortcuts.Current?.ToString() ?? "None";
-        Hint.Text = RequirementHint;
+        ShowHint(RequirementHint);
         RemoveButton.IsEnabled = shortcuts.Current is not null;
 
         shortcuts.Suspend();
-        Closed += (_, _) => shortcuts.Resume();
+        // Capturing only while on screen: a capture left behind would take every key from the user.
+        Loaded += (_, _) => capture = new KeyboardCapture(OnKey);
+        Closed += (_, _) =>
+        {
+            capture?.Dispose();
+            shortcuts.Resume();
+        };
         Deactivated += (_, _) => Close();
         SizeChanged += (_, _) => ScreenCorner.Place(this);
     }
 
-    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    void OnKey(Key key, bool isDown)
     {
-        e.Handled = true; // Alt and F10 would otherwise open the (non-existent) window menu.
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        var modifiers = Keyboard.Modifiers;
+        held.Change(key, isDown);
+        if (!isDown)
+            return;
 
-        if (key == Key.Escape && modifiers == ModifierKeys.None)
+        if (key == Key.Escape && held.Modifiers == ModifierKeys.None)
         {
             Close();
             return;
@@ -43,18 +52,25 @@ internal partial class ShortcutWindow : Window
 
         if (Shortcut.IsModifierKey(key))
         {
-            Combination.Text = Shortcut.Describe(modifiers, null);
+            Combination.Text = Shortcut.Describe(held.Modifiers, null);
             return;
         }
 
-        var shortcut = new Shortcut(modifiers, key);
+        var shortcut = new Shortcut(held.Modifiers, key);
         Combination.Text = shortcut.ToString();
-        if (!shortcut.HasRequiredModifier)
-            Hint.Text = RequirementHint;
+        if (shortcut.Problem is { } problem)
+            ShowHint(problem, isProblem: true);
         else if (!shortcuts.TrySet(shortcut))
-            Hint.Text = $"{shortcut} is already used by another app. Try another.";
+            ShowHint($"{shortcut} is already taken by Windows or another app. Try another.", isProblem: true);
         else
             Save(shortcut);
+    }
+
+    void ShowHint(string text, bool isProblem = false)
+    {
+        Hint.Text = text;
+        Hint.Foreground = (Brush)FindResource(isProblem ? "ProblemText" : "SecondaryText");
+        CombinationBox.BorderBrush = (Brush)FindResource(isProblem ? "ProblemText" : "Accent");
     }
 
     void OnRemoveClick(object sender, RoutedEventArgs e)

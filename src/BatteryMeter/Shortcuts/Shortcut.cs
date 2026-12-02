@@ -15,6 +15,10 @@ internal sealed record Shortcut(ModifierKeys Modifiers, Key Key)
     [JsonIgnore]
     public bool HasRequiredModifier =>(Modifiers & RequiredModifiers) != 0;
 
+    /// <summary>Why this combination can't be a shortcut, in words for the user; null when it can.</summary>
+    [JsonIgnore]
+    public string? Problem => HasRequiredModifier ? null : $"{this} would stop working in every other app. Add Ctrl, Alt or Win.";
+
     public override string ToString() => Describe(Modifiers, Key);
 
     /// <param name="key">Null while only modifiers are held: ends with a "+" to show more is expected.</param>

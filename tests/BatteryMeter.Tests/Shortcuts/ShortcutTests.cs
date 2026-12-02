@@ -38,6 +38,19 @@ public class ShortcutTests
         Assert.That(new Shortcut(modifiers, Key.B).HasRequiredModifier, Is.EqualTo(expected));
     }
 
+    [Test]
+    public void Problem_ShiftAndALetter_SaysWhyAndWhatToAdd()
+    {
+        Assert.That(new Shortcut(ModifierKeys.Shift, Key.B).Problem,
+            Is.EqualTo("Shift+B would stop working in every other app. Add Ctrl, Alt or Win."));
+    }
+
+    [Test]
+    public void Problem_WithARequiredModifier_IsNone()
+    {
+        Assert.That(new Shortcut(ModifierKeys.Windows | ModifierKeys.Shift, Key.B).Problem, Is.Null);
+    }
+
     [TestCase(Key.LeftCtrl, true)]
     [TestCase(Key.RightAlt, true)]
     [TestCase(Key.LWin, true)]

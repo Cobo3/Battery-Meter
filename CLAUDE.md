@@ -30,7 +30,11 @@ See README.md for what the app does and how it is laid out.
   (mutations of single lines, reverted with git) and check each test fails at least once.
 - `[Explicit, Category("Hardware")]` probes in `tests/.../Hardware` read the real devices; use them to check
   protocol changes on Toni's machine.
+- The shortcut window records through `KeyboardCapture`, a low-level keyboard hook that swallows every key
+  while the window is open: the shell acts on Win+letter before any window sees it. WPF's `Keyboard.Modifiers`
+  can't see swallowed keys, hence `HeldModifiers`.
 - Shortcut tests register real hotkeys (Ctrl+Alt+Shift+F23/F24) on an STA thread; a second registration of
-  the same combination in the process stands in for "another app holds it".
+  the same combination in the process stands in for "another app holds it". `KeyboardCaptureTests` types F24
+  through `SendInput`, so it needs an interactive desktop (it goes Inconclusive without one).
 - UI looks are checked by eye (run the app, open the popup); behaviour behind it lives in testable classes
   (`BatterySummary`, `BatteryMonitor`, `DeviceRow`).
