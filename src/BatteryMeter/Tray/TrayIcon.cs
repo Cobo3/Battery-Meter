@@ -13,7 +13,7 @@ internal sealed class TrayIcon : IDisposable
     readonly BatteryMonitor monitor;
     Icon? currentIcon;
 
-    public TrayIcon(BatteryMonitor monitor, ShortcutService shortcuts, AutoStart autoStart, Action toggleDevices, Action setShortcut, Action exit)
+    public TrayIcon(BatteryMonitor monitor, ShortcutService shortcuts, AutoStart autoStart, Action toggleDevices, Action exit)
     {
         this.monitor = monitor;
 
@@ -24,7 +24,6 @@ internal sealed class TrayIcon : IDisposable
         var menu = new ContextMenuStrip();
         menu.Items.Add(showDevices);
         menu.Items.Add(new ToolStripMenuItem("Refresh", null, (_, _) => monitor.RefreshAsync()));
-        menu.Items.Add(new ToolStripMenuItem("Set shortcut…", null, (_, _) => setShortcut()));
         menu.Items.Add(startWithWindows);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Exit", null, (_, _) => exit()));

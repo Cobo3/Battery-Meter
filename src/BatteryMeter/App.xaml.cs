@@ -40,13 +40,14 @@ public partial class App : Application
 #endif
 
         var monitor = new BatteryMonitor([new LogitechBatterySource(), new BluetoothBatterySource()], TimeProvider.System);
-        var popup = new DevicesPopup(monitor);
-        shortcuts = new ShortcutService(popup.ShowPopup);
+        DevicesPopup? popup = null;
+        shortcuts = new ShortcutService(() => popup?.ShowPopup()); // Never pressed before Load, below.
+        popup = new DevicesPopup(monitor, shortcuts, SetShortcut);
         shortcuts.Load(settings.Shortcut);
 
         void SetShortcut()
         {
-            var window = new ShortcutWindow(shortcuts, shortcut =>
+            var window = new ShortcutWindow(shortcuts!, shortcut =>
             {
                 settings = settings with { Shortcut = shortcut };
                 settingsStore.Save(settings);
@@ -55,7 +56,7 @@ public partial class App : Application
             window.Activate(); // It listens to the keyboard.
         }
 
-        trayIcon = new TrayIcon(monitor, shortcuts, autoStart, popup.Toggle, SetShortcut, Shutdown);
+        trayIcon = new TrayIcon(monitor, shortcuts, autoStart, popup.Toggle, Shutdown);
 
         var timer = new DispatcherTimer { Interval = backgroundRefreshInterval };
         timer.Tick += (_, _) => monitor.RefreshAsync();

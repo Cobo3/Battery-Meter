@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using BatteryMeter.Popup;
 using BatteryMeter.Shortcuts;
 using BatteryMeter.Tray;
 
@@ -116,5 +117,33 @@ public class ShortcutServiceTests
         service.Load(first);
 
         Assert.That(TrayIcon.ShowDevicesText(service), Is.EqualTo("Show devices (Ctrl+Alt+Shift+F23 is used by another app)"));
+    }
+
+    [Test]
+    public void ButtonToolTip_NoShortcut_OffersToSetOne()
+    {
+        using var service = new ShortcutService(() => { });
+
+        Assert.That(DevicesPopup.ShortcutToolTip(service), Is.EqualTo("Set shortcut"));
+    }
+
+    [Test]
+    public void ButtonToolTip_ActiveShortcut_ShowsIt()
+    {
+        using var service = new ShortcutService(() => { });
+        service.TrySet(first);
+
+        Assert.That(DevicesPopup.ShortcutToolTip(service), Is.EqualTo("Shortcut: Ctrl+Alt+Shift+F23"));
+    }
+
+    [Test]
+    public void ButtonToolTip_ShortcutHeldByAnotherApp_SaysSo()
+    {
+        using var otherApp = new ShortcutService(() => { });
+        otherApp.TrySet(first);
+        using var service = new ShortcutService(() => { });
+        service.Load(first);
+
+        Assert.That(DevicesPopup.ShortcutToolTip(service), Is.EqualTo("Shortcut: Ctrl+Alt+Shift+F23, used by another app"));
     }
 }

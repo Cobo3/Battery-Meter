@@ -9,12 +9,13 @@ headsets, controllers.
 - **Popup**: left-click the icon to see every device. Escape or clicking elsewhere closes it.
   A device that is asleep, off or out of range stays in the list, greyed out, with its last known
   level and when it was last seen.
-- **Shortcut**: none by default. Right-click > *Set shortcut…* and press the combination you want
+- **Shortcut**: none by default. Click the keyboard button at the top of the popup (its tooltip shows the
+  current one) and press the combination you want
   (Ctrl, Alt or Win plus a key); it's saved as soon as you press it, and from then on it opens the
   popup from anywhere. The window stays open, saying it saved, so you can press another one; Esc, Close
   or clicking elsewhere closes it. While that window is open it takes every key, so Win combinations that
   Windows uses itself can be pressed too (Windows then says whether it lets them go).
-- **Right-click menu**: Show devices, Refresh, Set shortcut…, Start with Windows, Exit.
+- **Right-click menu**: Show devices, Refresh, Start with Windows, Exit.
 - **Starts with Windows** from its first run; untick it in the menu to stop that.
 
 Levels refresh every 5 minutes and whenever the popup opens. Settings live in
