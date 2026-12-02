@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using BatteryMeter.Batteries;
+using BatteryMeter.Shortcuts;
 
 namespace BatteryMeter.Popup;
 
@@ -14,12 +15,17 @@ internal partial class DevicesPopup : Window
     static readonly TimeSpan reopenGuard = TimeSpan.FromMilliseconds(300);
 
     readonly BatteryMonitor monitor;
+    readonly ShortcutService shortcuts;
+    readonly Action setShortcut;
     DateTime hiddenAt;
 
-    public DevicesPopup(BatteryMonitor monitor)
+    /// <param name="setShortcut">Opens the window that records a new shortcut.</param>
+    public DevicesPopup(BatteryMonitor monitor, ShortcutService shortcuts, Action setShortcut)
     {
         InitializeComponent();
         this.monitor = monitor;
+        this.shortcuts = shortcuts;
+        this.setShortcut = setShortcut;
         monitor.Changed += ShowDevices;
         Deactivated += (_, _) => HidePopup();
         SizeChanged += (_, _) => ScreenCorner.Place(this);
@@ -37,6 +43,7 @@ internal partial class DevicesPopup : Window
     public void ShowPopup()
     {
         ShowDevices(); // "Last seen" times have moved on since the last refresh.
+        ShortcutButton.ToolTip = ShortcutToolTip(shortcuts); // The shortcut may have changed, or been freed by another app.
         Show();
         ScreenCorner.Place(this);
         Activate();
@@ -63,7 +70,20 @@ internal partial class DevicesPopup : Window
         RefreshButton.IsEnabled = !monitor.IsRefreshing;
     }
 
+    internal static string ShortcutToolTip(ShortcutService shortcuts) => shortcuts switch
+    {
+        { Current: null } => "Set shortcut",
+        { IsActive: true, Current: var shortcut } => $"Shortcut: {shortcut}",
+        { Current: var shortcut } => $"Shortcut: {shortcut}, used by another app",
+    };
+
     void OnRefreshClick(object sender, RoutedEventArgs e) => _ = monitor.RefreshAsync();
+
+    void OnShortcutClick(object sender, RoutedEventArgs e)
+    {
+        HidePopup(); // The shortcut window opens in the same corner.
+        setShortcut();
+    }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {

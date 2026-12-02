@@ -51,6 +51,9 @@
             <Button x:Name="RefreshButton" DockPanel.Dock="Right" Click="OnRefreshClick" ToolTip="Refresh"
                     FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" FontSize="12" Padding="6,4"
                     Style="{StaticResource IconButton}" />
+            <Button x:Name="ShortcutButton" DockPanel.Dock="Right" Click="OnShortcutClick"
+                    FontFamily="Segoe MDL2 Assets" Content="&#xE765;" FontSize="12" Padding="6,4" Margin="0,0,2,0"
+                    Style="{StaticResource IconButton}" />
             <TextBlock Text="Battery Meter" Foreground="{StaticResource SecondaryText}" FontSize="12" VerticalAlignment="Center" />
         </DockPanel>
 
