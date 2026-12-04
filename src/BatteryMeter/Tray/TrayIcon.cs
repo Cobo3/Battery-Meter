@@ -1,7 +1,6 @@
 using System.Drawing;
 using System.Windows.Forms;
 using BatteryMeter.Batteries;
-using BatteryMeter.Shortcuts;
 using Microsoft.Win32;
 
 namespace BatteryMeter.Tray;
@@ -13,7 +12,7 @@ internal sealed class TrayIcon : IDisposable
     readonly BatteryMonitor monitor;
     Icon? currentIcon;
 
-    public TrayIcon(BatteryMonitor monitor, ShortcutService shortcuts, AutoStart autoStart, Action toggleDevices, Action exit)
+    public TrayIcon(BatteryMonitor monitor, AutoStart autoStart, Action toggleDevices, Action exit)
     {
         this.monitor = monitor;
 
@@ -23,17 +22,12 @@ internal sealed class TrayIcon : IDisposable
 
         var menu = new ContextMenuStrip();
         menu.Items.Add(showDevices);
-        menu.Items.Add(new ToolStripMenuItem("Refresh", null, (_, _) => monitor.RefreshAsync()));
         menu.Items.Add(startWithWindows);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Exit", null, (_, _) => exit()));
         showDevices.Font = new Font(menu.Font, System.Drawing.FontStyle.Bold);
 
-        menu.Opening += (_, _) =>
-        {
-            showDevices.Text = ShowDevicesText(shortcuts);
-            startWithWindows.Checked = autoStart.IsEnabled;
-        };
+        menu.Opening += (_, _) => startWithWindows.Checked = autoStart.IsEnabled;
 
         notifyIcon = new NotifyIcon { ContextMenuStrip = menu, Visible = true };
         notifyIcon.MouseClick += (_, e) =>
@@ -46,13 +40,6 @@ internal sealed class TrayIcon : IDisposable
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         Update();
     }
-
-    internal static string ShowDevicesText(ShortcutService shortcuts) => shortcuts switch
-    {
-        { Current: null } => "Show devices",
-        { IsActive: true, Current: var shortcut } => $"Show devices ({shortcut})",
-        { Current: var shortcut } => $"Show devices ({shortcut} is used by another app)",
-    };
 
     void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
     {
