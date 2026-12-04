@@ -36,7 +36,9 @@ See README.md for what the app does and how it is laid out.
 - Open at Login is a launchd agent plist, not SMAppService, which needs a signed bundle. No KeepAlive: Quit stays quit.
 - Bluetooth batteries come from `system_profiler SPBluetoothDataType -json` (connected devices only; `~1 s`).
 - `BATTERY_METER_DEMO=1` (Debug builds) adds made-up devices, to check the UI without hardware.
-- Only checked on an Apple silicon Mac without a Logitech receiver: the HID++ path on macOS hasn't seen real hardware yet.
+- Logitech doesn't work on macOS yet: HidSharp 2.6.4's macOS backend lists 0 HID devices on macOS 27 / Apple silicon,
+  while IOHIDManager called directly from .NET lists them all (no permission needed to enumerate). The fix is an
+  IOKit `IHidppTransport` in the Mac app. Only checked on a Mac without a Logitech receiver.
 
 ## App behaviour worth knowing
 - Start with Windows / Open at Login is applied only in Release builds (`#if !DEBUG` in `App.xaml.cs` and the Mac

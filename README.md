@@ -73,12 +73,16 @@ System Settings > Privacy & Security.
 
 | Source | Devices | Windows | macOS |
 | --- | --- | --- | --- |
-| Logitech | Anything on a Bolt, Unifying or Lightspeed receiver, and Logitech G headsets with a USB dongle | HID++ 2.0, Logitech's protocol, over Windows HID | The same, over IOKit HID |
+| Logitech | Anything on a Bolt, Unifying or Lightspeed receiver, and Logitech G headsets with a USB dongle | HID++ 2.0, Logitech's protocol, over Windows HID | Not yet: HidSharp finds no HID devices on current macOS (see below) |
 | Bluetooth | Devices whose battery the OS shows in its settings (Bluetooth LE with the Battery Service, hands-free headsets, Apple's keyboards, mice, trackpads and AirPods) | The battery property Windows keeps on the device | What `system_profiler SPBluetoothDataType` reports |
 
 Tested on an MX Keys S and MX Master 4 (Bolt) and a G733 headset (Lightspeed dongle), on Windows.
 Headsets that only report a voltage show an estimate, written `~40%`; it moves with the load,
 so expect a few percent of jitter. AirPods show the lower of the two buds; the case isn't counted.
+
+On macOS, Logitech devices don't show up yet: HidSharp 2.6.4, the HID library, lists no HID devices on
+macOS 27 (Apple silicon), though IOKit itself sees them. The fix is a macOS transport over IOKit directly.
+Logitech devices connected over Bluetooth, rather than a receiver, still show if macOS reports their battery.
 
 Logi Options+ and G HUB can run at the same time: replies are told apart by HID++ software id.
 
