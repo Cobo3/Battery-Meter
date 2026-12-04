@@ -8,6 +8,7 @@
     <IsPackable>false</IsPackable>
     <!-- For the WPF types (keys, modifiers) the app's API uses. -->
     <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
 
   <ItemGroup>
