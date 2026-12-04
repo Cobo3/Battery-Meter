@@ -116,9 +116,6 @@ public class ShortcutServiceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(MenuBarIcon.ShowDevicesText(none), Is.EqualTo("Show Devices"));
-            Assert.That(MenuBarIcon.ShowDevicesText(active), Is.EqualTo("Show Devices (⌃⌥⇧⌘F19)"));
-            Assert.That(MenuBarIcon.ShowDevicesText(taken), Is.EqualTo("Show Devices (⌃⌥⇧⌘F18 is used by another app)"));
             Assert.That(DevicesPopup.ShortcutToolTip(none), Is.EqualTo("Set shortcut"));
             Assert.That(DevicesPopup.ShortcutToolTip(active), Is.EqualTo("Shortcut: ⌃⌥⇧⌘F19"));
             Assert.That(DevicesPopup.ShortcutToolTip(taken), Is.EqualTo("Shortcut: ⌃⌥⇧⌘F18, used by another app"));

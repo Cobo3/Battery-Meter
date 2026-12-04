@@ -10,9 +10,15 @@ using BatteryMeter.Popup;
 
 namespace BatteryMeter.Mac.Popup;
 
-/// <summary>The device list, opened from the menu or the shortcut, in the top right corner like macOS's own panels.</summary>
+/// <summary>The device list, opened from the menu bar icon or the shortcut, in the top right corner like macOS's own panels.</summary>
 internal sealed class DevicesPopup : Window
 {
+    /// <summary>
+    /// Clicking the menu bar icon while the popup is open deactivates it (on mouse down) before the click toggles
+    /// it (on mouse up): that click must leave it closed, not reopen it.
+    /// </summary>
+    static readonly TimeSpan reopenGuard = TimeSpan.FromMilliseconds(500);
+
     readonly BatteryMonitor monitor;
     readonly ShortcutService shortcuts;
     readonly Action setShortcut;
@@ -20,6 +26,7 @@ internal sealed class DevicesPopup : Window
     readonly TextBlock statusText = new() { Foreground = Palette.SecondaryText, Margin = new Thickness(0, 7), TextWrapping = TextWrapping.Wrap };
     readonly Button refreshButton;
     readonly Button shortcutButton;
+    DateTime hiddenAt;
 
     /// <param name="setShortcut">Opens the window that records a new shortcut.</param>
     public DevicesPopup(BatteryMonitor monitor, ShortcutService shortcuts, Action setShortcut)
@@ -100,14 +107,16 @@ internal sealed class DevicesPopup : Window
     {
         if (IsVisible)
             HidePopup();
-        else
+        else if (DateTime.UtcNow - hiddenAt > reopenGuard)
             ShowPopup();
     }
 
     void HidePopup()
     {
-        if (IsVisible)
-            Hide();
+        if (!IsVisible)
+            return;
+        Hide();
+        hiddenAt = DateTime.UtcNow;
     }
 
     void ShowDevices()

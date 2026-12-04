@@ -92,34 +92,6 @@ public class ShortcutServiceTests
     }
 
     [Test]
-    public void MenuText_NoShortcut_IsPlain()
-    {
-        using var service = new ShortcutService(() => { });
-
-        Assert.That(TrayIcon.ShowDevicesText(service), Is.EqualTo("Show devices"));
-    }
-
-    [Test]
-    public void MenuText_ActiveShortcut_ShowsIt()
-    {
-        using var service = new ShortcutService(() => { });
-        service.TrySet(first);
-
-        Assert.That(TrayIcon.ShowDevicesText(service), Is.EqualTo("Show devices (Ctrl+Alt+Shift+F23)"));
-    }
-
-    [Test]
-    public void MenuText_ShortcutHeldByAnotherApp_SaysSo()
-    {
-        using var otherApp = new ShortcutService(() => { });
-        otherApp.TrySet(first);
-        using var service = new ShortcutService(() => { });
-        service.Load(first);
-
-        Assert.That(TrayIcon.ShowDevicesText(service), Is.EqualTo("Show devices (Ctrl+Alt+Shift+F23 is used by another app)"));
-    }
-
-    [Test]
     public void ButtonToolTip_NoShortcut_OffersToSetOne()
     {
         using var service = new ShortcutService(() => { });
