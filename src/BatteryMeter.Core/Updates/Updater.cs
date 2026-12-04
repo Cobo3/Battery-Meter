@@ -125,20 +125,22 @@ internal sealed class Updater(HttpClient http, Uri latestRelease, Version curren
         Changed?.Invoke();
     }
 
-    /// <summary>The menu item: "Check for updates (1.3.0 is the latest)", "Updating to 1.4.0…".</summary>
+    /// <summary>
+    /// The menu item, always with the version running: "Check for updates (you have 1.3.0)",
+    /// "Check for updates (1.3.0, up to date)", "Updating from 1.3.0 to 1.4.0…".
+    /// </summary>
     /// <param name="titleCase">"Check for Updates", as macOS menus have it.</param>
     public string MenuText(bool titleCase)
     {
         var check = titleCase ? "Check for Updates" : "Check for updates";
         return State switch
         {
-            UpdateState.NotChecked => check,
-            UpdateState.Checking => (titleCase ? "Checking for Updates" : "Checking for updates") + "…",
-            UpdateState.UpToDate => $"{check} ({Current} is the latest)",
-            UpdateState.Downloading or UpdateState.Installing => $"Updating to {Available}…",
-            UpdateState.NotInstalled => $"{check} ({Available} is out; this build doesn't install it)",
-            UpdateState.Failed => $"{check} (the last check failed)",
-            _ => check,
+            UpdateState.Checking => (titleCase ? "Checking for Updates" : "Checking for updates") + $" (you have {Current})…",
+            UpdateState.UpToDate => $"{check} ({Current}, up to date)",
+            UpdateState.Downloading or UpdateState.Installing => $"Updating from {Current} to {Available}…",
+            UpdateState.NotInstalled => $"{check} (you have {Current}; {Available} is out, but this build doesn't install it)",
+            UpdateState.Failed => $"{check} (you have {Current}; the last check failed)",
+            _ => $"{check} (you have {Current})",
         };
     }
 }

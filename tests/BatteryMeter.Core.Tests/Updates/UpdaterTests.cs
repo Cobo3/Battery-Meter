@@ -210,12 +210,12 @@ public class UpdaterTests
         Assert.That(states, Is.EqualTo(new[] { UpdateState.Checking, UpdateState.Downloading, UpdateState.Installing }));
     }
 
-    [TestCase(UpdateState.NotChecked, false, "Check for updates")]
-    [TestCase(UpdateState.Checking, true, "Checking for Updates…")]
-    [TestCase(UpdateState.UpToDate, false, "Check for updates (1.3.0 is the latest)")]
-    [TestCase(UpdateState.Installing, false, "Updating to 1.4.0…")]
-    [TestCase(UpdateState.NotInstalled, true, "Check for Updates (1.4.0 is out; this build doesn't install it)")]
-    [TestCase(UpdateState.Failed, false, "Check for updates (the last check failed)")]
+    [TestCase(UpdateState.NotChecked, false, "Check for updates (you have 1.3.0)")]
+    [TestCase(UpdateState.Checking, true, "Checking for Updates (you have 1.3.0)…")]
+    [TestCase(UpdateState.UpToDate, false, "Check for updates (1.3.0, up to date)")]
+    [TestCase(UpdateState.Installing, false, "Updating from 1.3.0 to 1.4.0…")]
+    [TestCase(UpdateState.NotInstalled, true, "Check for Updates (you have 1.3.0; 1.4.0 is out, but this build doesn't install it)")]
+    [TestCase(UpdateState.Failed, false, "Check for updates (you have 1.3.0; the last check failed)")]
     public async Task MenuText(UpdateState state, bool titleCase, string expected)
     {
         PublishRelease(state is UpdateState.UpToDate ? "v1.3.0" : "v1.4.0");
