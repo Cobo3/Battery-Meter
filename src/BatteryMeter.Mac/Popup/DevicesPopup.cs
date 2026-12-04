@@ -1,9 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using BatteryMeter.Batteries;
 using BatteryMeter.Mac.Shortcuts;
 using BatteryMeter.Popup;
@@ -69,11 +71,33 @@ internal sealed class DevicesPopup : Window
             Child = new StackPanel { Children = { header, deviceList, statusText } },
         };
 
+        Styles.Add(DisabledIconButtonStyle);
+
         monitor.Changed += ShowDevices;
         Deactivated += (_, _) => HidePopup();
         SizeChanged += (_, _) => MenuBarCorner.Place(this);
         ShowDevices();
     }
+
+    /// <summary>
+    /// A disabled button dims, as on Windows. Fluent paints a grey box behind it instead, and refresh is disabled while
+    /// it runs, which on opening is often a fraction of a second: the box flickered next to the corner.
+    /// </summary>
+    static Styles DisabledIconButtonStyle => new()
+    {
+        new Style(x => x.OfType<Button>().Class(":disabled"))
+        {
+            Setters = { new Setter(OpacityProperty, 0.4) },
+        },
+        new Style(x => x.OfType<Button>().Class(":disabled").Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
+        {
+            Setters =
+            {
+                new Setter(ContentPresenter.BackgroundProperty, Brushes.Transparent),
+                new Setter(ContentPresenter.ForegroundProperty, Palette.SecondaryText),
+            },
+        },
+    };
 
     static Button IconButton(string symbol, string toolTip, Action click)
     {
