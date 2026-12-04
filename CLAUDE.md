@@ -63,10 +63,10 @@ See README.md for what the app does and how it is laid out.
 - The Mac app bundle is `tools/make-mac-app.sh` (`--install` copies it to `/Applications`). Ad-hoc signed, not notarized.
 
 ## Releasing
-- **Pending, before 1.4.0 (the first release with auto-update):** the Windows exe swap has never run. A session on
-  Windows runs `tools/test-windows-update.ps1` itself (Toni doesn't run tests by hand): it publishes an old and a new
-  exe to `%TEMP%`, serves the new one locally and checks the old one updates and restarts. It stops and restarts Toni's
-  running copy and puts the Start with Windows entry back. Fix whatever fails; once it passes, delete this item.
+- After changing the Windows updater, a session on Windows runs `tools/test-windows-update.ps1` itself (Toni doesn't
+  run tests by hand): it publishes an old and a new exe to `%TEMP%`, serves the new one locally and checks the old one
+  updates and restarts. It stops and restarts Toni's running copy and puts the Start with Windows entry back. It
+  passed on 2026-12-04 (1.3.0 to 1.3.1).
 - A release is a "Version X.Y.Z" commit bumping `<Version>` in `Directory.Build.props` (both apps), an annotated tag `vX.Y.Z`
   ("Battery Meter X.Y.Z"), and a GitHub release of the same name with `BatteryMeter.exe`, `BatteryMeter-mac-arm64.zip`
   and `BatteryMeter-mac-x64.zip` attached (`tools/make-mac-app.sh --zip [--rid osx-x64]`). The apps auto-update from
