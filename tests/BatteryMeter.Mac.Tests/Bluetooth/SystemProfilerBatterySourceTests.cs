@@ -74,6 +74,26 @@ public class SystemProfilerBatterySourceTests
     }
 
     [Test]
+    public void Parse_NoLevel_TakesTheAccessoryLevelOfTheSameName()
+    {
+        var accessories = new Dictionary<string, BatteryReading>
+        {
+            ["TK-MS317 5.0"] = new(79, ChargeState.Discharging),
+            ["Magic Keyboard"] = new(20, ChargeState.Charging),
+            ["Magic Trackpad"] = new(40, ChargeState.Discharging),
+        };
+
+        var devices = SystemProfilerBatterySource.Parse(Output, accessories);
+
+        Assert.That(devices, Is.EqualTo(new[]
+        {
+            new DeviceBattery("bluetooth:11:22:33:44:55:66", "Magic Keyboard", DeviceKind.Keyboard, new BatteryReading(85, ChargeState.Unknown)),
+            devices[1],
+            new DeviceBattery("bluetooth:E0:D0:15:24:0F:10", "TK-MS317 5.0", DeviceKind.Mouse, new BatteryReading(79, ChargeState.Discharging)),
+        }));
+    }
+
+    [Test]
     public void Parse_OlderMacOSKey()
     {
         const string older = """{ "SPBluetoothDataType" : [ { "device_connected" : [ { "Mouse" : { "device_batteryLevel" : "33%" } } ] } ] }""";
