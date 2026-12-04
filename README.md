@@ -17,7 +17,7 @@ Windows tray or the macOS menu bar.
   popup from anywhere. The window stays open, saying it saved, so you can press another one; Esc, Close
   or clicking elsewhere closes it. While that window is open it takes every key, so Win combinations that
   Windows uses itself can be pressed too (Windows then says whether it lets them go).
-- **Right-click menu**: Show devices, Refresh, Start with Windows, Check for updates, Exit.
+- **Right-click menu**: Show devices, Start with Windows, Check for updates, Exit.
 - **Starts with Windows** from its first run; untick it in the menu to stop that.
 
 Settings live in `%AppData%\Battery Meter\settings.json`.
@@ -26,11 +26,11 @@ Settings live in `%AppData%\Battery Meter\settings.json`.
 
 - **Menu bar icon**: the same battery, filled to the lowest level, green while charging and red when low.
   Plain, it follows the menu bar's colours like any other icon. Hover for the full list.
-- **Menu**: click the icon to see every device with its level, then Show Devices, Refresh, Set Shortcut…,
-  Open at Login, Check for Updates and Quit. Devices that aren't connected show when they were last seen.
-- **Popup**: Show Devices (or clicking a device in the menu) opens the device list in the top right corner,
-  under the menu bar. Escape or clicking elsewhere closes it.
-- **Shortcut**: none by default. Choose Set Shortcut… (or the ⌘ button in the popup) and press the
+- **Popup**: click the icon to see every device, in the top right corner under the menu bar. Devices that
+  aren't connected show when they were last seen. Escape, clicking elsewhere or clicking the icon again
+  closes it.
+- **Menu**: right-click (or Control-click) the icon for Show Devices, Open at Login, Check for Updates and Quit.
+- **Shortcut**: none by default. Click the ⌘ button at the top of the popup and press the
   combination you want (⌃, ⌥ or ⌘ plus a key); it's saved as soon as you press it and opens the popup
   from anywhere. No Accessibility or Input Monitoring permission is needed. Combinations macOS keeps for
   itself (⌘Space, ⌘Tab...) can be saved but never reach the app; pick another.
@@ -40,7 +40,7 @@ Settings live in `%AppData%\Battery Meter\settings.json`.
 
 Settings live in `~/Library/Application Support/Battery Meter/settings.json`.
 
-On both, levels refresh every 5 minutes and whenever the popup or menu opens.
+On both, levels refresh every 5 minutes and whenever the popup opens.
 
 ## Updates
 

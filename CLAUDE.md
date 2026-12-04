@@ -25,8 +25,12 @@ See README.md for what the app does and how it is laid out.
   id on one device would take each other's replies.
 
 ## Mac app facts
-- Clicking a menu bar icon opens its menu (Avalonia's TrayIcon can't take a plain click on macOS), so the menu
-  lists the devices itself; the popup (Show Devices, the shortcut) has the full view, top right under the menu bar.
+- The menu bar icon is our own NSStatusItem (`StatusItem`, through the Objective-C runtime): Avalonia's TrayIcon
+  on macOS only attaches a menu, which takes every click. A click toggles the popup (top right under the menu bar);
+  a right or Control-click opens the menu by setting it on the item for one `performClick:`. Menu actions are
+  posted to the dispatcher, so Quit doesn't shut down from inside AppKit's menu tracking. A click activates the app first, or the popup
+  opens behind the frontmost app; clicking the icon closes the popup on mouse down, so `Toggle` ignores a reopen
+  within 500 ms (as on Windows).
 - The menu bar icon is a template image when plain (macOS tints it) and a coloured one when low or charging, with
   its outline drawn for the system's light or dark look (`PlatformSettings`, not the app's forced dark theme).
 - The shortcut is a Carbon `RegisterEventHotKey` with `kEventHotKeyExclusive`: no permissions needed, and a second

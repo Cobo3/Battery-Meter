@@ -62,7 +62,7 @@ public partial class App : Application
             window.Activate(); // It listens to the keyboard.
         }
 
-        trayIcon = new TrayIcon(monitor, shortcuts, autoStart, updater, popup.Toggle, Shutdown);
+        trayIcon = new TrayIcon(monitor, autoStart, updater, popup.Toggle, Shutdown);
 
         var timer = new DispatcherTimer { Interval = backgroundRefreshInterval };
         timer.Tick += (_, _) => monitor.RefreshAsync();

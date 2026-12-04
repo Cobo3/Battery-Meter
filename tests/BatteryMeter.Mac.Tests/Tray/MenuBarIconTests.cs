@@ -1,25 +1,58 @@
 using BatteryMeter.Batteries;
 using BatteryMeter.Mac.Tray;
-using BatteryMeter.Popup;
 
 namespace BatteryMeter.Mac.Tests.Tray;
 
 public class MenuBarIconTests
 {
-    [Test]
-    public void DeviceMenuText_WithStatus()
-    {
-        var row = new DeviceRow(DeviceKind.Mouse, "MX Master 4", 80, "80%", "Charging", IsLow: false, IsConnected: true);
+    string folder = "";
 
-        Assert.That(MenuBarIcon.DeviceMenuText(row), Is.EqualTo("🖱️  MX Master 4 — 80%, Charging"));
+    [SetUp]
+    public void CreateFolder() => folder = Path.Combine(Path.GetTempPath(), $"BatteryMeter.Mac.Tests-{Guid.NewGuid()}");
+
+    [TearDown]
+    public void DeleteFolder()
+    {
+        if (Directory.Exists(folder))
+            Directory.Delete(folder, recursive: true);
+    }
+
+    LoginItem NewLoginItem() => new(Path.Combine(folder, "test.plist"), "com.cobo3.batterymeter.tests", "/Applications/BatteryMeter");
+
+    [Test]
+    public void Menu_HasShowDevicesOpenAtLoginAndQuit()
+    {
+        var items = MenuBarIcon.MenuItems(NewLoginItem(), () => { }, "Check for Updates", () => { }, () => { });
+
+        Assert.That(items.Select(item => item?.Title), Is.EqualTo(new[] { "Show Devices", "Open at Login", "Check for Updates", null, "Quit Battery Meter" }));
     }
 
     [Test]
-    public void DeviceMenuText_WithoutStatus()
+    public void Menu_ItemsDoWhatTheySay()
     {
-        var row = new DeviceRow(DeviceKind.Headset, "G733", 41, "~41%", null, IsLow: false, IsConnected: true);
+        var loginItem = NewLoginItem();
+        var shown = 0;
+        var checks = 0;
+        var quit = 0;
+        var items = MenuBarIcon.MenuItems(loginItem, () => shown++, "Check for Updates", () => checks++, () => quit++);
 
-        Assert.That(MenuBarIcon.DeviceMenuText(row), Is.EqualTo("🎧  G733 — ~41%"));
+        items[0]!.Click();
+        items[1]!.Click();
+        items[2]!.Click();
+        items[4]!.Click();
+
+        Assert.That((shown, loginItem.IsEnabled, checks, quit), Is.EqualTo((1, true, 1, 1)));
+    }
+
+    [Test]
+    public void Menu_OpenAtLoginIsCheckedWhenEnabled()
+    {
+        var loginItem = NewLoginItem();
+        var before = MenuBarIcon.MenuItems(loginItem, () => { }, "", () => { }, () => { })[1]!.Checked;
+        loginItem.IsEnabled = true;
+        var after = MenuBarIcon.MenuItems(loginItem, () => { }, "", () => { }, () => { })[1]!.Checked;
+
+        Assert.That((before, after), Is.EqualTo(((bool?)false, (bool?)true)));
     }
 
     [TestCase(IconFill.Plain, true)]

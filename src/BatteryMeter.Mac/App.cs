@@ -72,7 +72,7 @@ internal sealed class App : Application
             window.Activate(); // It listens to the keyboard.
         }
 
-        menuBarIcon = new MenuBarIcon(monitor, shortcuts, loginItem, updater, popup.ShowPopup, SetShortcut, () => desktop.Shutdown());
+        menuBarIcon = new MenuBarIcon(monitor, loginItem, updater, popup.Toggle, popup.ShowPopup, () => desktop.Shutdown());
         desktop.Exit += (_, _) =>
         {
             menuBarIcon?.Dispose();
