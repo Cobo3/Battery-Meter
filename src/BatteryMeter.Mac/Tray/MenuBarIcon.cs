@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using BatteryMeter.Batteries;
-using BatteryMeter.Updates;
 
 namespace BatteryMeter.Mac.Tray;
 
@@ -13,11 +12,11 @@ internal sealed class MenuBarIcon : IDisposable
     readonly BatteryMonitor monitor;
     readonly IPlatformSettings? platformSettings;
 
-    public MenuBarIcon(BatteryMonitor monitor, LoginItem loginItem, Updater updater, Action toggleDevices, Action showDevices, Action quit)
+    public MenuBarIcon(BatteryMonitor monitor, LoginItem loginItem, Action toggleDevices, Action showDevices, Action quit)
     {
         this.monitor = monitor;
 
-        statusItem = new StatusItem(() => MenuItems(loginItem, showDevices, updater.MenuText(titleCase: true), () => _ = updater.CheckAsync(), quit));
+        statusItem = new StatusItem(() => MenuItems(loginItem, showDevices, quit));
         statusItem.LeftClicked += toggleDevices;
 
         monitor.Changed += Update;
@@ -28,12 +27,10 @@ internal sealed class MenuBarIcon : IDisposable
     }
 
     /// <summary>The menu, the same lines as on Windows. Null is a separator.</summary>
-    /// <param name="updatesTitle">"Check for Updates", with how the last check went (<see cref="Updater.MenuText"/>).</param>
-    internal static IReadOnlyList<StatusMenuItem?> MenuItems(LoginItem loginItem, Action showDevices, string updatesTitle, Action checkForUpdates, Action quit) =>
+    internal static IReadOnlyList<StatusMenuItem?> MenuItems(LoginItem loginItem, Action showDevices, Action quit) =>
     [
         new("Show Devices", showDevices),
         new("Open at Login", () => loginItem.IsEnabled = !loginItem.IsEnabled, loginItem.IsEnabled),
-        new(updatesTitle, checkForUpdates),
         null,
         new("Quit Battery Meter", quit),
     ];

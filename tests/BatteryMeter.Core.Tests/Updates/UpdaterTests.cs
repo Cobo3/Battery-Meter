@@ -13,6 +13,7 @@ public class UpdaterTests
     string folder = null!;
     FakeHttp http = null!;
     FakeInstaller installer = null!;
+    ManualTime time = null!;
     int quits;
 
     [SetUp]
@@ -21,6 +22,7 @@ public class UpdaterTests
         folder = Directory.CreateTempSubdirectory("BatteryMeter.UpdaterTests").FullName;
         http = new FakeHttp();
         installer = new FakeInstaller(Path.Combine(folder, "download"));
+        time = new ManualTime();
         quits = 0;
     }
 
@@ -31,7 +33,7 @@ public class UpdaterTests
         Directory.Delete(folder, recursive: true);
     }
 
-    Updater Updater(string current = "1.3.0.0") => new(new HttpClient(http), latestUrl, Version.Parse(current), installer, () => quits++);
+    Updater Updater(string current = "1.3.0.0") => new(new HttpClient(http), latestUrl, Version.Parse(current), installer, () => quits++, time);
 
     void PublishRelease(string tag, string assetName = "BatteryMeter.exe", byte[]? content = null, string? digest = null)
     {
@@ -44,46 +46,140 @@ public class UpdaterTests
         http.Responses[assetUrl] = content;
     }
 
-    [Test]
-    public async Task Check_NewerRelease_InstallsItsVerifiedFileAndQuits()
+    async Task<Updater> CheckedUpdater(string tag = "v1.4.0")
     {
-        PublishRelease("v1.4.0");
+        PublishRelease(tag);
         var updater = Updater();
-
         await updater.CheckAsync();
+        return updater;
+    }
+
+    [Test]
+    public async Task Check_NewerRelease_SaysItIsAvailableWithoutDownloading()
+    {
+        var updater = await CheckedUpdater();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(updater.State, Is.EqualTo(UpdateState.Available));
+            Assert.That(updater.Available, Is.EqualTo(new Version(1, 4, 0)));
+            Assert.That(http.Requested, Is.EqualTo(new[] { latestUrl.ToString() }));
+            Assert.That(installer.Installed, Is.Empty);
+            Assert.That(quits, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task Update_InstallsTheVerifiedFileAndQuits()
+    {
+        var updater = await CheckedUpdater();
+
+        await updater.UpdateAsync();
 
         Assert.Multiple(() =>
         {
             Assert.That(installer.Installed, Is.EqualTo(new[] { newExe }));
             Assert.That(updater.State, Is.EqualTo(UpdateState.Installing));
-            Assert.That(updater.Available, Is.EqualTo(new Version(1, 4, 0)));
             Assert.That(quits, Is.EqualTo(1));
         });
     }
 
     [Test]
-    public async Task Check_SameVersion_UpToDateWithoutDownloading()
+    public async Task Update_RaisesChangedForEachStateAndTheProgress()
     {
-        PublishRelease("v1.3.0");
+        var updater = await CheckedUpdater();
+        var seen = new List<(UpdateState, double?)>();
+        updater.Changed += () => seen.Add((updater.State, updater.DownloadProgress));
+
+        await updater.UpdateAsync();
+
+        Assert.That(seen, Is.EqualTo(new (UpdateState, double?)[]
+        {
+            (UpdateState.Downloading, 0), (UpdateState.Downloading, 1), (UpdateState.Installing, 1),
+        }));
+    }
+
+    [Test]
+    public async Task Update_BeforeAnyCheck_DoesNothing()
+    {
+        PublishRelease("v1.4.0");
         var updater = Updater();
 
+        await updater.UpdateAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(http.Requested, Is.Empty);
+            Assert.That(updater.State, Is.EqualTo(UpdateState.NotChecked));
+        });
+    }
+
+    [Test]
+    public async Task Update_WhenUpToDate_DoesNothing()
+    {
+        var updater = await CheckedUpdater("v1.3.0");
+
+        await updater.UpdateAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(http.Requested, Has.Count.EqualTo(1));
+            Assert.That(updater.State, Is.EqualTo(UpdateState.UpToDate));
+        });
+    }
+
+    [Test]
+    public async Task Update_AfterTheNewerReleaseWasWithdrawn_DoesNothing()
+    {
+        var updater = await CheckedUpdater();
+        PublishRelease("v1.3.0");
         await updater.CheckAsync();
+
+        await updater.UpdateAsync();
 
         Assert.Multiple(() =>
         {
             Assert.That(updater.State, Is.EqualTo(UpdateState.UpToDate));
-            Assert.That(http.Requested, Is.EqualTo(new[] { latestUrl.ToString() }));
-            Assert.That(quits, Is.Zero);
+            Assert.That(updater.Available, Is.Null);
+            Assert.That(installer.Installed, Is.Empty);
+        });
+    }
+
+    [TestCase("1", 1)]
+    [TestCase(null, 0)]
+    public async Task UpdateNowIfAsked_InstallsOnlyWithTheVariableSet(string? value, int installs)
+    {
+        PublishRelease("v1.4.0");
+        var updater = Updater();
+        Environment.SetEnvironmentVariable("BATTERY_METER_UPDATE_NOW", value);
+        try
+        {
+            await updater.UpdateNowIfAskedAsync();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("BATTERY_METER_UPDATE_NOW", null);
+        }
+
+        Assert.That((installer.Installed.Count, quits), Is.EqualTo((installs, installs)));
+    }
+
+    [Test]
+    public async Task Check_SameVersion_UpToDate()
+    {
+        var updater = await CheckedUpdater("v1.3.0");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(updater.State, Is.EqualTo(UpdateState.UpToDate));
+            Assert.That(updater.Available, Is.Null);
         });
     }
 
     [Test]
     public async Task Check_OlderRelease_UpToDate()
     {
-        PublishRelease("v1.2.0");
-        var updater = Updater();
-
-        await updater.CheckAsync();
+        var updater = await CheckedUpdater("v1.2.0");
 
         Assert.That(updater.State, Is.EqualTo(UpdateState.UpToDate));
     }
@@ -96,24 +192,22 @@ public class UpdaterTests
 
         await updater.CheckAsync();
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(updater.State, Is.EqualTo(UpdateState.UpToDate));
-            Assert.That(installer.Installed, Is.Empty);
-        });
+        Assert.That(updater.State, Is.EqualTo(UpdateState.UpToDate));
     }
 
     [Test]
-    public async Task Check_DownloadNotMatchingDigest_FailsWithoutInstallingOrKeepingIt()
+    public async Task Update_DownloadNotMatchingDigest_FailsWithoutInstallingOrKeepingIt()
     {
         PublishRelease("v1.4.0", content: Encoding.UTF8.GetBytes("something else"));
         var updater = Updater();
-
         await updater.CheckAsync();
+
+        await updater.UpdateAsync();
 
         Assert.Multiple(() =>
         {
-            Assert.That(updater.State, Is.EqualTo(UpdateState.Failed));
+            Assert.That(updater.State, Is.EqualTo(UpdateState.UpdateFailed));
+            Assert.That(updater.Available, Is.EqualTo(new Version(1, 4, 0)));
             Assert.That(installer.Installed, Is.Empty);
             Assert.That(File.Exists(installer.DownloadPath), Is.False);
             Assert.That(quits, Is.Zero);
@@ -121,32 +215,32 @@ public class UpdaterTests
     }
 
     [Test]
-    public async Task Check_AssetWithoutDigest_FailsWithoutInstalling()
+    public async Task Update_AssetWithoutDigest_FailsWithoutDownloading()
     {
         PublishRelease("v1.4.0", digest: "");
         var updater = Updater();
-
         await updater.CheckAsync();
+
+        await updater.UpdateAsync();
 
         Assert.Multiple(() =>
         {
-            Assert.That(updater.State, Is.EqualTo(UpdateState.Failed));
+            Assert.That(updater.State, Is.EqualTo(UpdateState.UpdateFailed));
             Assert.That(http.Requested, Is.EqualTo(new[] { latestUrl.ToString() }), "Not downloaded");
         });
     }
 
     [Test]
-    public async Task Check_BuildThatCantInstall_SaysWhatIsOutWithoutDownloading()
+    public async Task Update_BuildThatCantInstall_SaysWhatIsOutAndNeverDownloads()
     {
-        PublishRelease("v1.4.0");
         installer.CanInstall = false;
-        var updater = Updater();
+        var updater = await CheckedUpdater();
 
-        await updater.CheckAsync();
+        await updater.UpdateAsync();
 
         Assert.Multiple(() =>
         {
-            Assert.That(updater.State, Is.EqualTo(UpdateState.NotInstalled));
+            Assert.That(updater.State, Is.EqualTo(UpdateState.Available));
             Assert.That(updater.Available, Is.EqualTo(new Version(1, 4, 0)));
             Assert.That(http.Requested, Is.EqualTo(new[] { latestUrl.ToString() }));
         });
@@ -159,22 +253,25 @@ public class UpdaterTests
 
         await updater.CheckAsync();
 
-        Assert.That(updater.State, Is.EqualTo(UpdateState.Failed));
+        Assert.That(updater.State, Is.EqualTo(UpdateState.CheckFailed));
     }
 
     [Test]
-    public async Task Check_InstallFails_FailsWithoutQuitting()
+    public async Task Update_InstallFails_FailsWithoutQuittingAndCanBeTriedAgain()
     {
-        PublishRelease("v1.4.0");
         installer.Fails = true;
-        var updater = Updater();
+        var updater = await CheckedUpdater();
 
-        await updater.CheckAsync();
+        await updater.UpdateAsync();
+        var afterFailure = (updater.State, quits);
+        installer.Fails = false;
+        await updater.UpdateAsync();
 
         Assert.Multiple(() =>
         {
-            Assert.That(updater.State, Is.EqualTo(UpdateState.Failed));
-            Assert.That(quits, Is.Zero);
+            Assert.That(afterFailure, Is.EqualTo((UpdateState.UpdateFailed, 0)));
+            Assert.That(installer.Installed, Is.EqualTo(new[] { newExe }));
+            Assert.That(quits, Is.EqualTo(1));
         });
     }
 
@@ -207,33 +304,111 @@ public class UpdaterTests
 
         await updater.CheckAsync();
 
-        Assert.That(states, Is.EqualTo(new[] { UpdateState.Checking, UpdateState.Downloading, UpdateState.Installing }));
+        Assert.That(states, Is.EqualTo(new[] { UpdateState.Checking, UpdateState.Available }));
     }
 
-    [TestCase(UpdateState.NotChecked, false, "Check for updates (you have 1.3.0)")]
-    [TestCase(UpdateState.Checking, true, "Checking for Updates (you have 1.3.0)…")]
-    [TestCase(UpdateState.UpToDate, false, "Check for updates (1.3.0, up to date)")]
-    [TestCase(UpdateState.Installing, false, "Updating from 1.3.0 to 1.4.0…")]
-    [TestCase(UpdateState.NotInstalled, true, "Check for Updates (you have 1.3.0; 1.4.0 is out, but this build doesn't install it)")]
-    [TestCase(UpdateState.Failed, false, "Check for updates (you have 1.3.0; the last check failed)")]
-    public async Task MenuText(UpdateState state, bool titleCase, string expected)
+    [TestCase("v1.4.0", 14, 1)]
+    [TestCase("v1.4.0", 16, 2)]
+    [TestCase("v1.3.0", 14, 1)]
+    [TestCase("v1.3.0", 16, 2)]
+    public async Task CheckIfStale_ReusesAnAnswerYoungerThan15Minutes(string tag, int minutesLater, int requests)
     {
-        PublishRelease(state is UpdateState.UpToDate ? "v1.3.0" : "v1.4.0");
-        installer.CanInstall = state is not UpdateState.NotInstalled;
-        installer.Fails = state is UpdateState.Failed;
-        var updater = Updater();
-        string? text = null;
-        updater.Changed += () =>
-        {
-            if (updater.State == state)
-                text = updater.MenuText(titleCase);
-        };
-        if (state is UpdateState.NotChecked)
-            text = updater.MenuText(titleCase);
+        var updater = await CheckedUpdater(tag);
 
+        time.Now += TimeSpan.FromMinutes(minutesLater);
+        await updater.CheckIfStaleAsync();
+
+        Assert.That(http.Requested, Has.Count.EqualTo(requests));
+    }
+
+    [Test]
+    public async Task CheckIfStale_AfterAFailedCheck_ChecksAgain()
+    {
+        var updater = Updater();
+        await updater.CheckAsync();
+        PublishRelease("v1.4.0");
+
+        await updater.CheckIfStaleAsync();
+
+        Assert.That(updater.State, Is.EqualTo(UpdateState.Available));
+    }
+
+    [Test]
+    public async Task CheckIfStale_NeverChecked_Checks()
+    {
+        PublishRelease("v1.4.0");
+        var updater = Updater();
+
+        await updater.CheckIfStaleAsync();
+
+        Assert.That(updater.State, Is.EqualTo(UpdateState.Available));
+    }
+
+    [Test]
+    public void Footer_BeforeTheFirstCheck_IsChecking()
+    {
+        Assert.That(UpdateFooter.From(Updater()), Is.EqualTo(new UpdateFooter("Version 1.3.0", "Checking…", UpdateFooterTone.Plain, UpdateFooterAction.None, "", null)));
+    }
+
+    [Test]
+    public async Task Footer_UpToDate()
+    {
+        var updater = await CheckedUpdater("v1.3.0");
+
+        Assert.That(UpdateFooter.From(updater), Is.EqualTo(new UpdateFooter("Version 1.3.0", "✓ Up to date", UpdateFooterTone.Good, UpdateFooterAction.None, "", null)));
+    }
+
+    [Test]
+    public async Task Footer_Available_OffersToUpdate()
+    {
+        var updater = await CheckedUpdater();
+
+        Assert.That(UpdateFooter.From(updater), Is.EqualTo(new UpdateFooter("Version 1.3.0", "1.4.0 is out", UpdateFooterTone.Accent, UpdateFooterAction.Update, "Update", null)));
+    }
+
+    [Test]
+    public async Task Footer_AvailableInABuildThatCantInstall_HasNoButton()
+    {
+        installer.CanInstall = false;
+        var updater = await CheckedUpdater();
+
+        Assert.That(UpdateFooter.From(updater), Is.EqualTo(new UpdateFooter("Version 1.3.0", "1.4.0 is out", UpdateFooterTone.Accent, UpdateFooterAction.None, "", null)));
+    }
+
+    [Test]
+    public async Task Footer_CheckFailed_OffersToCheckAgain()
+    {
+        var updater = Updater();
         await updater.CheckAsync();
 
-        Assert.That(text, Is.EqualTo(expected));
+        Assert.That(UpdateFooter.From(updater), Is.EqualTo(new UpdateFooter("Version 1.3.0", "Couldn't check", UpdateFooterTone.Plain, UpdateFooterAction.Check, "Try again", null)));
+    }
+
+    [Test]
+    public async Task Footer_UpdateFailed_OffersToUpdateAgain()
+    {
+        installer.Fails = true;
+        var updater = await CheckedUpdater();
+        await updater.UpdateAsync();
+
+        Assert.That(UpdateFooter.From(updater), Is.EqualTo(new UpdateFooter("Version 1.3.0", "Update failed", UpdateFooterTone.Plain, UpdateFooterAction.Update, "Try again", null)));
+    }
+
+    [Test]
+    public async Task Footer_WhileUpdating_ShowsTheProgress()
+    {
+        var updater = await CheckedUpdater();
+        var footers = new List<UpdateFooter>();
+        updater.Changed += () => footers.Add(UpdateFooter.From(updater));
+
+        await updater.UpdateAsync();
+
+        Assert.That(footers, Is.EqualTo(new[]
+        {
+            new UpdateFooter("Updating to 1.4.0…", "0%", UpdateFooterTone.Plain, UpdateFooterAction.None, "", 0),
+            new UpdateFooter("Updating to 1.4.0…", "100%", UpdateFooterTone.Plain, UpdateFooterAction.None, "", 1),
+            new UpdateFooter("Updating to 1.4.0…", "", UpdateFooterTone.Plain, UpdateFooterAction.None, "", 1),
+        }));
     }
 
     sealed class FakeHttp : HttpMessageHandler

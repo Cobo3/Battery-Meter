@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using BatteryMeter.Batteries;
 using BatteryMeter.Shortcuts;
+using BatteryMeter.Updates;
 
 namespace BatteryMeter.Popup;
 
@@ -15,21 +17,25 @@ internal partial class DevicesPopup : Window
     static readonly TimeSpan reopenGuard = TimeSpan.FromMilliseconds(300);
 
     readonly BatteryMonitor monitor;
+    readonly Updater updater;
     readonly ShortcutService shortcuts;
     readonly Action setShortcut;
     DateTime hiddenAt;
 
     /// <param name="setShortcut">Opens the window that records a new shortcut.</param>
-    public DevicesPopup(BatteryMonitor monitor, ShortcutService shortcuts, Action setShortcut)
+    public DevicesPopup(BatteryMonitor monitor, Updater updater, ShortcutService shortcuts, Action setShortcut)
     {
         InitializeComponent();
         this.monitor = monitor;
+        this.updater = updater;
         this.shortcuts = shortcuts;
         this.setShortcut = setShortcut;
         monitor.Changed += ShowDevices;
+        updater.Changed += ShowUpdate;
         Deactivated += (_, _) => HidePopup();
         SizeChanged += (_, _) => ScreenCorner.Place(this);
         ShowDevices();
+        ShowUpdate();
     }
 
     public void Toggle()
@@ -48,6 +54,7 @@ internal partial class DevicesPopup : Window
         ScreenCorner.Place(this);
         Activate();
         _ = monitor.RefreshAsync();
+        _ = updater.CheckIfStaleAsync();
     }
 
     void HidePopup()
@@ -68,6 +75,36 @@ internal partial class DevicesPopup : Window
             : "";
         StatusText.Visibility = StatusText.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         RefreshButton.IsEnabled = !monitor.IsRefreshing;
+    }
+
+    void ShowUpdate()
+    {
+        var footer = UpdateFooter.From(updater);
+        UpdateLeft.Text = footer.Left;
+        UpdateRight.Text = footer.Right;
+        UpdateRight.Foreground = footer.Tone switch
+        {
+            UpdateFooterTone.Good => (Brush)FindResource("Good"),
+            UpdateFooterTone.Accent => (Brush)FindResource("Fill"),
+            _ => (Brush)FindResource("SecondaryText"),
+        };
+        UpdateButton.Content = footer.ActionText;
+        UpdateButton.Visibility = footer.Action == UpdateFooterAction.None ? Visibility.Collapsed : Visibility.Visible;
+        UpdateProgress.Visibility = footer.Progress is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdateProgress.Value = footer.Progress ?? 0;
+    }
+
+    void OnUpdateClick(object sender, RoutedEventArgs e)
+    {
+        switch (UpdateFooter.From(updater).Action)
+        {
+            case UpdateFooterAction.Update:
+                _ = updater.UpdateAsync();
+                break;
+            case UpdateFooterAction.Check:
+                _ = updater.CheckAsync();
+                break;
+        }
     }
 
     internal static string ShortcutToolTip(ShortcutService shortcuts) => shortcuts switch

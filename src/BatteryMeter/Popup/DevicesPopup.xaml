@@ -16,6 +16,31 @@
         <SolidColorBrush x:Key="Fill" Color="#4CC2FF" />
         <SolidColorBrush x:Key="LowFill" Color="#FF6347" />
         <SolidColorBrush x:Key="DisconnectedFill" Color="#9A9A9A" />
+        <SolidColorBrush x:Key="Good" Color="#6CCB5F" />
+
+        <Style x:Key="AccentButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource Fill}" />
+            <Setter Property="Foreground" Value="Black" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.85" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.7" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
         <!-- The stock template paints a disabled button light grey and a hovered one light blue. -->
         <Style x:Key="IconButton" TargetType="Button">
@@ -116,5 +141,19 @@
         </ItemsControl>
 
         <TextBlock x:Name="StatusText" Foreground="{StaticResource SecondaryText}" Margin="0,7" TextWrapping="Wrap" />
+
+        <!-- Updates: filled in from UpdateFooter. MinHeight is the button's, so the line doesn't jump when it comes and goes. -->
+        <Border BorderBrush="#454545" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,10,0,0" MinHeight="33">
+            <StackPanel>
+                <DockPanel>
+                    <Button x:Name="UpdateButton" DockPanel.Dock="Right" Click="OnUpdateClick" FontSize="12" Padding="10,2" Margin="8,0,0,0"
+                            VerticalAlignment="Center" Style="{StaticResource AccentButton}" />
+                    <TextBlock x:Name="UpdateRight" DockPanel.Dock="Right" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="UpdateLeft" Foreground="{StaticResource SecondaryText}" FontSize="12" VerticalAlignment="Center" />
+                </DockPanel>
+                <ProgressBar x:Name="UpdateProgress" Maximum="1" Height="3" Margin="0,6,0,0"
+                             Background="{StaticResource Track}" Foreground="{StaticResource Fill}" BorderThickness="0" />
+            </StackPanel>
+        </Border>
     </StackPanel>
 </Window>

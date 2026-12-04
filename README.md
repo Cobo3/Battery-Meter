@@ -17,7 +17,7 @@ Windows tray or the macOS menu bar.
   popup from anywhere. The window stays open, saying it saved, so you can press another one; Esc, Close
   or clicking elsewhere closes it. While that window is open it takes every key, so Win combinations that
   Windows uses itself can be pressed too (Windows then says whether it lets them go).
-- **Right-click menu**: Show devices, Start with Windows, Check for updates, Exit.
+- **Right-click menu**: Show devices, Start with Windows, Exit.
 - **Starts with Windows** from its first run; untick it in the menu to stop that.
 
 Settings live in `%AppData%\Battery Meter\settings.json`.
@@ -29,7 +29,7 @@ Settings live in `%AppData%\Battery Meter\settings.json`.
 - **Popup**: click the icon to see every device, in the top right corner under the menu bar. Devices that
   aren't connected show when they were last seen. Escape, clicking elsewhere or clicking the icon again
   closes it.
-- **Menu**: right-click (or Control-click) the icon for Show Devices, Open at Login, Check for Updates and Quit.
+- **Menu**: right-click (or Control-click) the icon for Show Devices, Open at Login and Quit.
 - **Shortcut**: none by default. Click the ⌘ button at the top of the popup and press the
   combination you want (⌃, ⌥ or ⌘ plus a key); it's saved as soon as you press it and opens the popup
   from anywhere. No Accessibility or Input Monitoring permission is needed. Combinations macOS keeps for
@@ -44,16 +44,17 @@ On both, levels refresh every 5 minutes and whenever the popup opens.
 
 ## Updates
 
-Both apps update themselves from this repository's GitHub releases: a minute after starting and every 6 hours
-(or on *Check for updates*), they look at the latest release, and if it is newer and has this platform's file,
-download it, check it against the SHA-256 GitHub publishes for it, put it in place of the running copy and
-restart. The exe or app keeps its path, so start-with-Windows and Open at Login keep working. On Windows the
+The popup's last line shows the version running and, checked against this repository's GitHub releases each time
+the popup opens (at most every 15 minutes), whether it is up to date. When the latest release is newer and has this
+platform's file, an *Update* button appears there; nothing installs until it is pressed. Pressing it downloads the
+file, checks it against the SHA-256 GitHub publishes for it, puts it in place of the running copy and restarts. The exe or app keeps its path, so start-with-Windows and Open at Login keep working. On Windows the
 previous exe is kept as `BatteryMeter.exe.old` until the next start; on macOS the new bundle is unpacked next to
 the old one (so the app's folder must be writable, as `/Applications` is for an admin user).
 
 Debug builds and `dotnet run` only say when a newer version is out: installing it would overwrite the build
 output. `BATTERY_METER_RELEASES_URL` points the check at another URL serving the same JSON as GitHub's
-"latest release" API, to try an update against a local server.
+"latest release" API, to try an update against a local server; `BATTERY_METER_UPDATE_NOW=1` installs a newer
+version at start, as pressing *Update* would, for scripts.
 
 ## Sharing it
 

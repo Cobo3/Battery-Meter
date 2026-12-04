@@ -8,25 +8,30 @@ public enum UpdateState
     NotChecked,
     Checking,
     UpToDate,
+    /// <summary>A newer version is out (<see cref="Updater.Available"/>), waiting for <see cref="Updater.UpdateAsync"/>.</summary>
+    Available,
+    CheckFailed,
     Downloading,
     Installing,
-    /// <summary>A newer version is out, but this build doesn't install updates (<see cref="IUpdateInstaller.CanInstall"/>).</summary>
-    NotInstalled,
-    Failed,
+    /// <summary>The download or the install failed: the newer version is still <see cref="Updater.Available"/>.</summary>
+    UpdateFailed,
 }
 
 /// <summary>
-/// Looks for a newer GitHub release and, if there is one, downloads this platform's file, checks it against
-/// the SHA-256 GitHub published, installs it and quits (the new version is already starting). Used from
-/// the UI thread only.
+/// Looks for a newer GitHub release and, when asked to, downloads this platform's file, checks it against the
+/// SHA-256 GitHub published, installs it and quits (the new version is already starting). Nothing installs
+/// unless <see cref="UpdateAsync"/> is called. Used from the UI thread only.
 /// </summary>
-internal sealed class Updater(HttpClient http, Uri latestRelease, Version current, IUpdateInstaller installer, Action quit)
+internal sealed class Updater(HttpClient http, Uri latestRelease, Version current, IUpdateInstaller installer, Action quit, TimeProvider time)
 {
-    /// <summary>First check after start: the network may not be up yet at login, and the app should start fast.</summary>
-    public static readonly TimeSpan FirstCheckDelay = TimeSpan.FromMinutes(1);
-    public static readonly TimeSpan CheckInterval = TimeSpan.FromHours(6);
+    /// <summary>
+    /// How long a check's answer stands when the popup opens again: GitHub allows 60 unauthenticated requests an hour.
+    /// </summary>
+    public static readonly TimeSpan CheckLifetime = TimeSpan.FromMinutes(15);
 
-    Task checking = Task.CompletedTask;
+    Task work = Task.CompletedTask;
+    ReleaseAsset? asset;
+    DateTimeOffset checkedAt;
 
     public Version Current { get; } = Versions.Normalize(current);
     public UpdateState State { get; private set; }
@@ -34,7 +39,13 @@ internal sealed class Updater(HttpClient http, Uri latestRelease, Version curren
     /// <summary>The newer version found, once there is one.</summary>
     public Version? Available { get; private set; }
 
-    /// <summary>Raised on the thread that called <see cref="CheckAsync"/> whenever <see cref="State"/> changes.</summary>
+    /// <summary>False in builds that don't install updates (<see cref="IUpdateInstaller.CanInstall"/>): they only say what's out.</summary>
+    public bool CanInstall => installer.CanInstall;
+
+    /// <summary>While <see cref="UpdateState.Downloading"/>: the share downloaded, 0 to 1, or null when the size isn't known.</summary>
+    public double? DownloadProgress { get; private set; }
+
+    /// <summary>Raised on the thread that called <see cref="CheckAsync"/> or <see cref="UpdateAsync"/> whenever what it shows changes.</summary>
     public event Action? Changed;
 
     public bool IsBusy => State is UpdateState.Checking or UpdateState.Downloading or UpdateState.Installing;
@@ -47,11 +58,33 @@ internal sealed class Updater(HttpClient http, Uri latestRelease, Version curren
         http.DefaultRequestHeaders.UserAgent.ParseAdd($"BatteryMeter/{Versions.Normalize(version)}"); // GitHub's API requires one.
         http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         var url = Environment.GetEnvironmentVariable("BATTERY_METER_RELEASES_URL") is { Length: > 0 } custom ? custom : GitHubRelease.LatestUrl;
-        return new Updater(http, new Uri(url), version, installer, quit);
+        return new Updater(http, new Uri(url), version, installer, quit, TimeProvider.System);
     }
 
-    /// <summary>Joins the check in progress instead of starting another one. Never throws: a failure shows in <see cref="State"/>.</summary>
-    public Task CheckAsync() => IsBusy ? checking : checking = CheckCoreAsync();
+    /// <summary>Looks for a newer version. Joins the check or update in progress instead. Never throws: a failure shows in <see cref="State"/>.</summary>
+    public Task CheckAsync() => IsBusy ? work : work = CheckCoreAsync();
+
+    /// <summary>Checks unless the last check found an answer less than <see cref="CheckLifetime"/> ago.</summary>
+    public Task CheckIfStaleAsync() =>
+        State is UpdateState.UpToDate or UpdateState.Available && time.GetUtcNow() - checkedAt < CheckLifetime ? work : CheckAsync();
+
+    /// <summary>Downloads and installs <see cref="Available"/>, then quits. Does nothing unless the last check found one to install.</summary>
+    public Task UpdateAsync() =>
+        IsBusy ? work
+        : asset is not null && CanInstall ? work = UpdateCoreAsync(asset)
+        : Task.CompletedTask;
+
+    /// <summary>
+    /// With BATTERY_METER_UPDATE_NOW=1, checks and installs right away, as pressing Update would: for scripts that
+    /// test the install (tools/test-windows-update.ps1), which can't press the button.
+    /// </summary>
+    public async Task UpdateNowIfAskedAsync()
+    {
+        if (Environment.GetEnvironmentVariable("BATTERY_METER_UPDATE_NOW") != "1")
+            return;
+        await CheckAsync();
+        await UpdateAsync();
+    }
 
     async Task CheckCoreAsync()
     {
@@ -59,23 +92,32 @@ internal sealed class Updater(HttpClient http, Uri latestRelease, Version curren
         try
         {
             var release = GitHubRelease.Parse(await http.GetStringAsync(latestRelease));
-            var asset = release.Assets.FirstOrDefault(asset => asset.Name == installer.AssetName);
-            if (release.Version <= Current || asset is null) // A release without this platform's file has nothing to offer.
+            var found = release.Assets.FirstOrDefault(asset => asset.Name == installer.AssetName);
+            checkedAt = time.GetUtcNow();
+            if (release.Version <= Current || found is null) // A release without this platform's file has nothing to offer.
             {
+                (asset, Available) = (null, null);
                 Set(UpdateState.UpToDate);
                 return;
             }
+            (asset, Available) = (found, release.Version);
+            Set(UpdateState.Available);
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Trace.TraceWarning($"Update check failed: {e}");
+            Set(UpdateState.CheckFailed);
+        }
+    }
 
-            Available = release.Version;
-            if (!installer.CanInstall)
-            {
-                Set(UpdateState.NotInstalled);
-                return;
-            }
-
+    async Task UpdateCoreAsync(ReleaseAsset asset)
+    {
+        try
+        {
+            DownloadProgress = 0;
             Set(UpdateState.Downloading);
             var file = installer.DownloadPath;
-            await Task.Run(() => DownloadAsync(asset, file));
+            await DownloadAsync(asset, file);
 
             Set(UpdateState.Installing);
             await Task.Run(() => installer.Install(file));
@@ -83,7 +125,7 @@ internal sealed class Updater(HttpClient http, Uri latestRelease, Version curren
         catch (Exception e)
         {
             System.Diagnostics.Trace.TraceWarning($"Update failed: {e}");
-            Set(UpdateState.Failed);
+            Set(UpdateState.UpdateFailed);
             return;
         }
         quit();
@@ -97,17 +139,23 @@ internal sealed class Updater(HttpClient http, Uri latestRelease, Version curren
 
         using var response = await http.GetAsync(asset.Url, HttpCompletionOption.ResponseHeadersRead);
         response.EnsureSuccessStatusCode();
+        var length = response.Content.Headers.ContentLength;
+        DownloadProgress = length > 0 ? 0 : null;
         string sha256;
         await using (var source = await response.Content.ReadAsStreamAsync())
         await using (var target = File.Create(path))
         {
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             var buffer = new byte[81920];
+            long total = 0;
             int read;
             while ((read = await source.ReadAsync(buffer)) > 0)
             {
                 hash.AppendData(buffer, 0, read);
                 await target.WriteAsync(buffer.AsMemory(0, read));
+                total += read;
+                if (length > 0)
+                    ReportProgress((double)total / length.Value);
             }
             sha256 = Convert.ToHexStringLower(hash.GetHashAndReset());
         }
@@ -119,28 +167,19 @@ internal sealed class Updater(HttpClient http, Uri latestRelease, Version curren
         }
     }
 
+    /// <summary>Whole percents only: 80 MB in 80 KB reads would otherwise redraw the popup a thousand times.</summary>
+    void ReportProgress(double progress)
+    {
+        progress = Math.Min(progress, 1);
+        if ((int)(progress * 100) == (int)((DownloadProgress ?? 0) * 100))
+            return;
+        DownloadProgress = progress;
+        Changed?.Invoke();
+    }
+
     void Set(UpdateState state)
     {
         State = state;
         Changed?.Invoke();
-    }
-
-    /// <summary>
-    /// The menu item, always with the version running: "Check for updates (you have 1.3.0)",
-    /// "Check for updates (1.3.0, up to date)", "Updating from 1.3.0 to 1.4.0…".
-    /// </summary>
-    /// <param name="titleCase">"Check for Updates", as macOS menus have it.</param>
-    public string MenuText(bool titleCase)
-    {
-        var check = titleCase ? "Check for Updates" : "Check for updates";
-        return State switch
-        {
-            UpdateState.Checking => (titleCase ? "Checking for Updates" : "Checking for updates") + $" (you have {Current})…",
-            UpdateState.UpToDate => $"{check} ({Current}, up to date)",
-            UpdateState.Downloading or UpdateState.Installing => $"Updating from {Current} to {Available}…",
-            UpdateState.NotInstalled => $"{check} (you have {Current}; {Available} is out, but this build doesn't install it)",
-            UpdateState.Failed => $"{check} (you have {Current}; the last check failed)",
-            _ => $"{check} (you have {Current})",
-        };
     }
 }

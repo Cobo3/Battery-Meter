@@ -14,6 +14,8 @@ internal static class Palette
     public static readonly IBrush LowFill = new SolidColorBrush(Color.Parse("#FF6347"));
     public static readonly IBrush DisconnectedFill = new SolidColorBrush(Color.Parse("#9A9A9A"));
     public static readonly IBrush Accent = Fill;
+    public static readonly IBrush OnAccent = Brushes.Black;
+    public static readonly IBrush Good = new SolidColorBrush(Color.Parse("#6CCB5F"));
     public static readonly IBrush Problem = LowFill;
     public static readonly IBrush ButtonHover = new SolidColorBrush(Color.Parse("#3A3A3A"));
 }
