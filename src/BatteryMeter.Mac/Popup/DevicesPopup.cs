@@ -9,6 +9,7 @@ using Avalonia.Styling;
 using BatteryMeter.Batteries;
 using BatteryMeter.Mac.Shortcuts;
 using BatteryMeter.Popup;
+using BatteryMeter.Updates;
 
 namespace BatteryMeter.Mac.Popup;
 
@@ -22,18 +23,24 @@ internal sealed class DevicesPopup : Window
     static readonly TimeSpan reopenGuard = TimeSpan.FromMilliseconds(500);
 
     readonly BatteryMonitor monitor;
+    readonly Updater updater;
     readonly ShortcutService shortcuts;
     readonly Action setShortcut;
     readonly StackPanel deviceList = new();
     readonly TextBlock statusText = new() { Foreground = Palette.SecondaryText, Margin = new Thickness(0, 7), TextWrapping = TextWrapping.Wrap };
     readonly Button refreshButton;
     readonly Button shortcutButton;
+    readonly TextBlock updateLeft = new() { Foreground = Palette.SecondaryText, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+    readonly TextBlock updateRight = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+    readonly Button updateButton;
+    readonly ProgressBar updateProgress = new() { Minimum = 0, Maximum = 1, Height = 3, MinHeight = 3, Margin = new Thickness(0, 6, 0, 0), Background = Palette.Track, Foreground = Palette.Fill };
     DateTime hiddenAt;
 
     /// <param name="setShortcut">Opens the window that records a new shortcut.</param>
-    public DevicesPopup(BatteryMonitor monitor, ShortcutService shortcuts, Action setShortcut)
+    public DevicesPopup(BatteryMonitor monitor, Updater updater, ShortcutService shortcuts, Action setShortcut)
     {
         this.monitor = monitor;
+        this.updater = updater;
         this.shortcuts = shortcuts;
         this.setShortcut = setShortcut;
 
@@ -61,6 +68,35 @@ internal sealed class DevicesPopup : Window
         header.Children.Add(shortcutButton);
         header.Children.Add(new TextBlock { Text = "Battery Meter", Foreground = Palette.SecondaryText, FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
 
+        updateButton = new Button
+        {
+            FontSize = 12,
+            Padding = new Thickness(10, 2),
+            Margin = new Thickness(8, 0, 0, 0),
+            Background = Palette.Accent,
+            Foreground = Palette.OnAccent,
+            CornerRadius = new CornerRadius(5),
+            Focusable = false,
+            Cursor = new Cursor(StandardCursorType.Hand),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        updateButton.Click += (_, _) => OnUpdateClick();
+        var updateLine = new DockPanel();
+        DockPanel.SetDock(updateButton, Dock.Right);
+        DockPanel.SetDock(updateRight, Dock.Right);
+        updateLine.Children.Add(updateButton);
+        updateLine.Children.Add(updateRight);
+        updateLine.Children.Add(updateLeft);
+        var footer = new Border
+        {
+            BorderBrush = Palette.Border,
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Margin = new Thickness(0, 8, 0, 0),
+            Padding = new Thickness(0, 10, 0, 0),
+            MinHeight = 33, // The button's height, so the line doesn't jump when it comes and goes.
+            Child = new StackPanel { Children = { updateLine, updateProgress } },
+        };
+
         Content = new Border
         {
             Background = Palette.Background,
@@ -68,15 +104,17 @@ internal sealed class DevicesPopup : Window
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(16, 12, 16, 14),
-            Child = new StackPanel { Children = { header, deviceList, statusText } },
+            Child = new StackPanel { Children = { header, deviceList, statusText, footer } },
         };
 
         Styles.Add(DisabledIconButtonStyle);
 
         monitor.Changed += ShowDevices;
+        updater.Changed += ShowUpdate;
         Deactivated += (_, _) => HidePopup();
         SizeChanged += (_, _) => MenuBarCorner.Place(this);
         ShowDevices();
+        ShowUpdate();
     }
 
     /// <summary>
@@ -125,6 +163,7 @@ internal sealed class DevicesPopup : Window
         MenuBarCorner.Place(this);
         Activate();
         _ = monitor.RefreshAsync();
+        _ = updater.CheckIfStaleAsync();
     }
 
     public void Toggle()
@@ -156,6 +195,36 @@ internal sealed class DevicesPopup : Window
             : "";
         statusText.IsVisible = statusText.Text.Length > 0;
         refreshButton.IsEnabled = !monitor.IsRefreshing;
+    }
+
+    void ShowUpdate()
+    {
+        var footer = UpdateFooter.From(updater);
+        updateLeft.Text = footer.Left;
+        updateRight.Text = footer.Right;
+        updateRight.Foreground = footer.Tone switch
+        {
+            UpdateFooterTone.Good => Palette.Good,
+            UpdateFooterTone.Accent => Palette.Accent,
+            _ => Palette.SecondaryText,
+        };
+        updateButton.Content = footer.ActionText;
+        updateButton.IsVisible = footer.Action != UpdateFooterAction.None;
+        updateProgress.IsVisible = footer.Progress is not null;
+        updateProgress.Value = footer.Progress ?? 0;
+    }
+
+    void OnUpdateClick()
+    {
+        switch (UpdateFooter.From(updater).Action)
+        {
+            case UpdateFooterAction.Update:
+                _ = updater.UpdateAsync();
+                break;
+            case UpdateFooterAction.Check:
+                _ = updater.CheckAsync();
+                break;
+        }
     }
 
     static Control RowView(DeviceRow row)

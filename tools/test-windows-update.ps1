@@ -3,8 +3,9 @@
 #
 # It publishes this repo twice into %TEMP%\BatteryMeter-update-test: an "old" exe at the current version
 # and a "new" one a patch version higher, serves the new one with a fake "latest release" JSON on
-# http://localhost:8765, and starts the old one with BATTERY_METER_RELEASES_URL pointing there. The old
-# one checks a minute after starting, downloads, verifies, swaps itself for the new one and restarts.
+# http://localhost:8765, and starts the old one with BATTERY_METER_RELEASES_URL pointing there and
+# BATTERY_METER_UPDATE_NOW=1, which stands in for pressing Update in the popup: it checks at start, downloads,
+# verifies, swaps itself for the new one and restarts.
 #
 # Passes when the exe in the app folder is the new version, runs with --updated-from, and its .old copy
 # is gone. Running copies of Battery Meter are stopped first (only one can run) and started again at the
@@ -84,9 +85,10 @@ $serverJob = Start-Job -ArgumentList $server, $port -ScriptBlock {
 $passed = $false
 try {
     $env:BATTERY_METER_RELEASES_URL = "http://localhost:$port/latest.json"
+    $env:BATTERY_METER_UPDATE_NOW = '1'
     $old = Start-Process $exe -PassThru
-    Remove-Item Env:\BATTERY_METER_RELEASES_URL
-    Write-Host "Started $version (pid $($old.Id)); it checks for updates after a minute..."
+    Remove-Item Env:\BATTERY_METER_RELEASES_URL, Env:\BATTERY_METER_UPDATE_NOW
+    Write-Host "Started $version (pid $($old.Id)); it updates right away..."
 
     $updated = WaitUntil { (Get-Item $exe).VersionInfo.FileVersion -like "$newVersion*" } 180
     $restarted = $updated -and (WaitUntil { @(TestProcesses | Where-Object { $_.CommandLine -like "*--updated-from $($old.Id)*" }).Count -eq 1 } 30)
