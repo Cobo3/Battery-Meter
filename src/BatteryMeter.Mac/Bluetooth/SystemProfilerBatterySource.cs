@@ -8,7 +8,8 @@ namespace BatteryMeter.Mac.Bluetooth;
 /// <summary>
 /// Bluetooth devices whose battery macOS itself tracks: the percentage shown in the Bluetooth menu and
 /// System Settings. Covers Apple's keyboards, mice, trackpads and AirPods, and other devices with the
-/// standard Battery Service. Read through system_profiler, the supported way to get it without private APIs.
+/// standard Battery Service. Read through system_profiler; it shows no level for some Bluetooth LE devices
+/// (third-party mice) that macOS does track, so those come from the accessory power sources by name.
 /// </summary>
 internal sealed class SystemProfilerBatterySource : IBatterySource
 {
@@ -29,7 +30,7 @@ internal sealed class SystemProfilerBatterySource : IBatterySource
         {
             var output = await process.StandardOutput.ReadToEndAsync(timeoutSource.Token);
             await process.WaitForExitAsync(timeoutSource.Token);
-            return Parse(output);
+            return Parse(output, AccessoryPowerSources.Read());
         }
         catch (OperationCanceledException)
         {
@@ -41,8 +42,9 @@ internal sealed class SystemProfilerBatterySource : IBatterySource
     /// <summary>
     /// The connected devices in system_profiler's JSON that report a battery. AirPods report each bud
     /// (and the case) apart; the lower bud is the one that runs out first, so that is the level shown.
+    /// A device without a level there takes its level from <paramref name="accessoryLevels"/>, by name.
     /// </summary>
-    internal static IReadOnlyList<DeviceBattery> Parse(string json)
+    internal static IReadOnlyList<DeviceBattery> Parse(string json, IReadOnlyDictionary<string, BatteryReading>? accessoryLevels = null)
     {
         using var document = JsonDocument.Parse(json);
         var batteries = new List<DeviceBattery>();
@@ -58,11 +60,14 @@ internal sealed class SystemProfilerBatterySource : IBatterySource
             foreach (var entry in connected.EnumerateArray())
             foreach (var device in entry.EnumerateObject())
             {
-                if (BatteryPercent(device.Value) is not { } percent)
+                var battery = BatteryPercent(device.Value) is { } percent
+                    ? new BatteryReading(percent, ChargeState.Unknown)
+                    : accessoryLevels?.GetValueOrDefault(device.Name);
+                if (battery is null)
                     continue;
                 var id = device.Value.TryGetProperty("device_address", out var address) ? address.GetString() : device.Name;
                 var kind = device.Value.TryGetProperty("device_minorType", out var minorType) ? KindFor(minorType.GetString()) : DeviceKind.Unknown;
-                batteries.Add(new DeviceBattery($"bluetooth:{id}", device.Name, kind, new BatteryReading(percent, ChargeState.Unknown)));
+                batteries.Add(new DeviceBattery($"bluetooth:{id}", device.Name, kind, battery));
             }
         }
         return batteries;

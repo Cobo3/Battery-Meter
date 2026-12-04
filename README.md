@@ -74,7 +74,7 @@ System Settings > Privacy & Security.
 | Source | Devices | Windows | macOS |
 | --- | --- | --- | --- |
 | Logitech | Anything on a Bolt, Unifying or Lightspeed receiver, and Logitech G headsets with a USB dongle | HID++ 2.0, Logitech's protocol, over Windows HID | Not yet: HidSharp finds no HID devices on current macOS (see below) |
-| Bluetooth | Devices whose battery the OS shows in its settings (Bluetooth LE with the Battery Service, hands-free headsets, Apple's keyboards, mice, trackpads and AirPods) | The battery property Windows keeps on the device | What `system_profiler SPBluetoothDataType` reports |
+| Bluetooth | Devices whose battery the OS shows in its settings (Bluetooth LE with the Battery Service, hands-free headsets, Apple's keyboards, mice, trackpads and AirPods) | The battery property Windows keeps on the device | What `system_profiler SPBluetoothDataType` and the accessory power sources (`pmset -g accps`) report |
 
 Tested on an MX Keys S and MX Master 4 (Bolt) and a G733 headset (Lightspeed dongle), on Windows.
 Headsets that only report a voltage show an estimate, written `~40%`; it moves with the load,
@@ -129,7 +129,7 @@ dotnet test tests/BatteryMeter.Tests --filter Category=Hardware --logger "consol
   - `Logitech`: HID++ wire format, request/reply channel, battery features, HID transport (HidSharp, on Windows and macOS).
   - `Popup/DeviceRow.cs`, `Settings/JsonFileStore.cs`: a device as the popups show it, and settings as JSON.
 - `src/BatteryMeter`: the Windows app (WPF). `Bluetooth` is Windows' Bluetooth battery property; `Tray`, `Popup`, `Shortcuts`, `Settings` are the UI and what it remembers.
-- `src/BatteryMeter.Mac`: the macOS app (Avalonia). `Bluetooth` reads system_profiler; `Tray` is the menu bar icon and the login item; `Shortcuts` registers through Carbon.
+- `src/BatteryMeter.Mac`: the macOS app (Avalonia). `Bluetooth` reads system_profiler and the accessory power sources; `Tray` is the menu bar icon and the login item; `Shortcuts` registers through Carbon.
 - `tools/make-icon.ps1`: draws `app.ico`, which the Mac app's icon is made from too.
 - `tools/make-mac-app.sh`: builds `Battery Meter.app`.
 - `tools/bluetooth-report.ps1`: lists the Bluetooth devices Windows knows, with the battery level and connection state Battery Meter reads; send it to someone whose device is missing.

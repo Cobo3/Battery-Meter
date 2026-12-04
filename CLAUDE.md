@@ -34,7 +34,9 @@ See README.md for what the app does and how it is laid out.
   mapped to `kVK_*` codes (`MacKeyCodes`). After a successful set the shortcut window suspends it again, or pressing
   it a second time would fire the hotkey instead of reaching the window.
 - Open at Login is a launchd agent plist, not SMAppService, which needs a signed bundle. No KeepAlive: Quit stays quit.
-- Bluetooth batteries come from `system_profiler SPBluetoothDataType -json` (connected devices only; `~1 s`).
+- Bluetooth batteries come from `system_profiler SPBluetoothDataType -json` (connected devices only; `~1 s`). It shows
+  levels for Apple's accessories but not for third-party BLE ones (a TK-MS317 mouse): those come from the accessory
+  power sources (`pmset -g accps`; the private `IOPSCopyPowerSourcesByType(4)`, found with dlsym), matched by name.
 - `BATTERY_METER_DEMO=1` (Debug builds) adds made-up devices, to check the UI without hardware.
 - Logitech doesn't work on macOS yet: HidSharp 2.6.4's macOS backend lists 0 HID devices on macOS 27 / Apple silicon,
   while IOHIDManager called directly from .NET lists them all (no permission needed to enumerate). The fix is an
