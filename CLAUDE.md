@@ -63,7 +63,8 @@ See README.md for what the app does and how it is laid out.
 - The Mac app bundle is `tools/make-mac-app.sh` (`--install` copies it to `/Applications`). Ad-hoc signed, not notarized.
 
 ## Workflow
-- When a task is done, push its branch and open a PR against `main` without asking. Merging is Toni's.
+- This project works through pull requests: when a task is done, push its branch and open a PR against `main`
+  without asking (merging it follows Toni's global rule).
 
 ## Releasing
 - After changing the Windows updater, a session on Windows runs `tools/test-windows-update.ps1` itself (Toni doesn't
