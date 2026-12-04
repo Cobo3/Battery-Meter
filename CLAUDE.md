@@ -74,7 +74,7 @@ See README.md for what the app does and how it is laid out.
 - After changing the Windows updater, a session on Windows runs `tools/test-windows-update.ps1` itself (Toni doesn't
   run tests by hand): it publishes an old and a new exe to `%TEMP%`, serves the new one locally and checks the old one
   updates and restarts. It stops and restarts Toni's running copy and puts the Start with Windows entry back. It
-  passed on 2026-12-04 (1.3.0 to 1.3.1).
+  last passed on 2026-12-04 (1.3.0 to 1.3.1) at 13b0311, with the popup's Update button (PR #9) in.
 - A release is a "Version X.Y.Z" commit bumping `<Version>` in `Directory.Build.props` (both apps), an annotated tag `vX.Y.Z`
   ("Battery Meter X.Y.Z"), and a GitHub release of the same name with `BatteryMeter.exe`, `BatteryMeter-mac-arm64.zip`
   and `BatteryMeter-mac-x64.zip` attached (`tools/make-mac-app.sh --zip [--rid osx-x64]`). The apps offer updates from
