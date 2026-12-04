@@ -146,6 +146,7 @@ dotnet test tests/BatteryMeter.Tests --filter Category=Hardware --logger "consol
 - `src/BatteryMeter.Mac`: the macOS app (Avalonia). `Bluetooth` reads system_profiler and the accessory power sources; `Tray` is the menu bar icon and the login item; `Shortcuts` registers through Carbon.
 - `tools/make-icon.ps1`: draws `app.ico`, which the Mac app's icon is made from too.
 - `tools/make-mac-app.sh`: builds `Battery Meter.app`.
+- `tools/test-windows-update.ps1`: tries auto-update end to end on Windows, against a local server.
 - `tools/bluetooth-report.ps1`: lists the Bluetooth devices Windows knows, with the battery level and connection state Battery Meter reads; send it to someone whose device is missing.
 
 Adding a vendor means writing another `IBatterySource` (in Core if it works on both) and registering it in
