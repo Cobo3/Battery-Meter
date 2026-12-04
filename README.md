@@ -60,7 +60,7 @@ publishing over it. To share it, send that file; whoever gets it should put it s
 
 ```bash
 tools/make-mac-app.sh            # artifacts/mac/Battery Meter.app, for Apple silicon
-tools/make-mac-app.sh --install  # and copies it to ~/Applications (quit the running copy first)
+tools/make-mac-app.sh --install  # and copies it to /Applications (quit the running copy first)
 tools/make-mac-app.sh --rid osx-x64  # for Intel Macs
 ```
 

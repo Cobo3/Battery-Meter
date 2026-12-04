@@ -47,7 +47,7 @@ See README.md for what the app does and how it is laid out.
   publish fails while that app is running, so ask him to quit it first. WPF can't be trimmed; a framework-dependent build would be ~3 MB but needs the .NET 10
   Desktop Runtime installed.
 
-- The Mac app bundle is `tools/make-mac-app.sh` (`--install` copies it to `~/Applications`). Ad-hoc signed, not notarized.
+- The Mac app bundle is `tools/make-mac-app.sh` (`--install` copies it to `/Applications`). Ad-hoc signed, not notarized.
 
 ## Releasing
 - A release is a "Version X.Y.Z" commit bumping `<Version>` in `Directory.Build.props` (both apps), an annotated tag `vX.Y.Z`
