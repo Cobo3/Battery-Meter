@@ -4,10 +4,11 @@ using HidSharp;
 namespace BatteryMeter.Logitech;
 
 /// <summary>
-/// HID++ over Windows HID. Windows splits a USB interface into one HID device per top-level
+/// HID++ over the OS's HID stack. Windows splits a USB interface into one HID device per top-level
 /// collection, and HID++ uses two of them: one for short reports and one for long reports.
 /// This transport writes to one and listens to both, since a receiver answers some long
-/// requests (e.g. for an empty slot) with a short error.
+/// requests (e.g. for an empty slot) with a short error. macOS keeps the interface whole: one
+/// device carries both reports, so it is both collections at once and opened once.
 /// </summary>
 internal sealed partial class HidSharpTransport : IHidppTransport
 {
@@ -68,8 +69,9 @@ internal sealed partial class HidSharpTransport : IHidppTransport
     }
 
     /// <summary>
-    /// What the collections of one USB interface have in common in their device paths:
-    /// everything but the collection number and the trailing instance number.
+    /// What the collections of one USB interface have in common in their Windows device paths:
+    /// everything but the collection number and the trailing instance number. Other paths (macOS
+    /// IOService paths, one per interface already) are their own key.
     /// <c>\\?\hid#vid_046d&amp;pid_c548&amp;mi_02&amp;col01#8&amp;27d3c5f7&amp;0&amp;0000#{guid}</c>
     /// becomes <c>vid_046d&amp;pid_c548&amp;mi_02#8&amp;27d3c5f7&amp;0</c>.
     /// </summary>
@@ -149,5 +151,6 @@ internal sealed partial class HidSharpTransport : IHidppTransport
 /// <param name="Key">Identifies the USB interface while it stays plugged in the same port.</param>
 internal sealed record HidppInterface(string Key, string ProductName, HidDevice? ShortCollection, HidDevice? LongCollection)
 {
-    public List<HidDevice> Collections { get; } = new[] { ShortCollection, LongCollection }.OfType<HidDevice>().ToList();
+    /// <summary>The HID devices to open: one on macOS, where the same device has both reports.</summary>
+    public List<HidDevice> Collections { get; } = new[] { ShortCollection, LongCollection }.OfType<HidDevice>().Distinct().ToList();
 }

@@ -1,7 +1,9 @@
 # Battery Meter
 
-A Windows tray app that shows the battery level of your wireless devices: mice, keyboards,
-headsets, controllers.
+Shows the battery level of your wireless devices (mice, keyboards, headsets, controllers) in the
+Windows tray or the macOS menu bar.
+
+## Windows
 
 - **Tray icon**: a battery filled to the lowest level among all devices, charging or not. The fill
   turns green while any connected device charges, and red when the lowest is at 15% or less and not
@@ -18,10 +20,31 @@ headsets, controllers.
 - **Right-click menu**: Show devices, Refresh, Start with Windows, Exit.
 - **Starts with Windows** from its first run; untick it in the menu to stop that.
 
-Levels refresh every 5 minutes and whenever the popup opens. Settings live in
-`%AppData%\Battery Meter\settings.json`.
+Settings live in `%AppData%\Battery Meter\settings.json`.
+
+## macOS
+
+- **Menu bar icon**: the same battery, filled to the lowest level, green while charging and red when low.
+  Plain, it follows the menu bar's colours like any other icon. Hover for the full list.
+- **Menu**: click the icon to see every device with its level, then Show Devices, Refresh, Set Shortcut…,
+  Open at Login and Quit. Devices that aren't connected show when they were last seen.
+- **Popup**: Show Devices (or clicking a device in the menu) opens the device list in the top right corner,
+  under the menu bar. Escape or clicking elsewhere closes it.
+- **Shortcut**: none by default. Choose Set Shortcut… (or the ⌘ button in the popup) and press the
+  combination you want (⌃, ⌥ or ⌘ plus a key); it's saved as soon as you press it and opens the popup
+  from anywhere. No Accessibility or Input Monitoring permission is needed. Combinations macOS keeps for
+  itself (⌘Space, ⌘Tab...) can be saved but never reach the app; pick another.
+- **Opens at login** from its first run; untick Open at Login in the menu to stop that. It's a launch agent,
+  `~/Library/LaunchAgents/com.cobo3.batterymeter.plist`, listed in System Settings > General > Login Items.
+- No Dock icon: it lives in the menu bar only.
+
+Settings live in `~/Library/Application Support/Battery Meter/settings.json`.
+
+On both, levels refresh every 5 minutes and whenever the popup or menu opens.
 
 ## Sharing it
+
+### Windows
 
 ```powershell
 dotnet publish src/BatteryMeter -p:PublishProfile=Shareable
@@ -33,53 +56,79 @@ publishing over it. To share it, send that file; whoever gets it should put it s
 (start-with-Windows points at where it is) and run it. The exe is not code-signed, so Windows SmartScreen warns on first launch:
 *More info > Run anyway*.
 
+### macOS
+
+```bash
+tools/make-mac-app.sh            # artifacts/mac/Battery Meter.app, for Apple silicon
+tools/make-mac-app.sh --install  # and copies it to ~/Applications (quit the running copy first)
+tools/make-mac-app.sh --rid osx-x64  # for Intel Macs
+```
+
+A self-contained app bundle that runs on macOS 13 or later without installing .NET. To share it, zip
+`Battery Meter.app` and send it; whoever gets it should move it to Applications and open it. It is ad-hoc
+signed, not notarized, so the first launch is blocked: right-click the app > Open, or allow it in
+System Settings > Privacy & Security.
+
 ## Supported devices
 
-| Source | Devices | How |
-| --- | --- | --- |
-| Logitech | Anything on a Bolt, Unifying or Lightspeed receiver, and Logitech G headsets with a USB dongle | HID++ 2.0, Logitech's protocol, over Windows HID |
-| Bluetooth | Devices whose battery Windows shows in Settings (Bluetooth LE with the Battery Service, hands-free headsets) | The battery property Windows keeps on the device |
+| Source | Devices | Windows | macOS |
+| --- | --- | --- | --- |
+| Logitech | Anything on a Bolt, Unifying or Lightspeed receiver, and Logitech G headsets with a USB dongle | HID++ 2.0, Logitech's protocol, over Windows HID | The same, over IOKit HID |
+| Bluetooth | Devices whose battery the OS shows in its settings (Bluetooth LE with the Battery Service, hands-free headsets, Apple's keyboards, mice, trackpads and AirPods) | The battery property Windows keeps on the device | What `system_profiler SPBluetoothDataType` reports |
 
-Tested on an MX Keys S and MX Master 4 (Bolt) and a G733 headset (Lightspeed dongle).
+Tested on an MX Keys S and MX Master 4 (Bolt) and a G733 headset (Lightspeed dongle), on Windows.
 Headsets that only report a voltage show an estimate, written `~40%`; it moves with the load,
-so expect a few percent of jitter.
+so expect a few percent of jitter. AirPods show the lower of the two buds; the case isn't counted.
 
 Logi Options+ and G HUB can run at the same time: replies are told apart by HID++ software id.
 
 ## Building
 
-Needs the .NET 10 SDK.
+Needs the .NET 10 SDK. Everything builds on either OS (the Windows app builds on a Mac but runs on Windows only).
 
 ```powershell
 dotnet build
-dotnet run --project src/BatteryMeter
+dotnet run --project src/BatteryMeter      # Windows
 ```
 
-Debug builds never touch the start-with-Windows entry, so running from the IDE doesn't point
-Windows at the build folder.
+```bash
+dotnet run --project src/BatteryMeter.Mac  # macOS
+BATTERY_METER_DEMO=1 dotnet run --project src/BatteryMeter.Mac  # with made-up devices, to look at the UI
+```
+
+Debug builds never touch start-with-Windows or Open at Login, so running from the IDE doesn't point
+the OS at the build folder.
 
 ## Tests
 
 ```powershell
-dotnet test
+dotnet test tests/BatteryMeter.Core.Tests  # anywhere
+dotnet test tests/BatteryMeter.Tests       # Windows
+dotnet test tests/BatteryMeter.Mac.Tests   # macOS
 ```
 
-The unit tests run the HID++ code against a simulated receiver (`tests/BatteryMeter.Tests/Logitech/SimulatedHidpp.cs`),
-so no hardware is needed. Shortcut tests register real (unused) Ctrl+Alt+Shift+F23/F24 shortcuts, and
-start-with-Windows tests write to `HKCU\Software\BatteryMeter.Tests`, deleted afterwards.
+The unit tests run the HID++ code against a simulated receiver (`tests/BatteryMeter.Core.Tests/Logitech/SimulatedHidpp.cs`),
+so no hardware is needed. Windows shortcut tests register real (unused) Ctrl+Alt+Shift+F23/F24 shortcuts, and
+start-with-Windows tests write to `HKCU\Software\BatteryMeter.Tests`, deleted afterwards. Mac shortcut tests
+register ⌃⌥⇧⌘F18/F19; login item tests write to a temporary folder.
 To see what the real devices on your machine report:
 
 ```powershell
-dotnet test --filter Category=Hardware --logger "console;verbosity=detailed"
+dotnet test tests/BatteryMeter.Core.Tests --filter Category=Hardware --logger "console;verbosity=detailed"  # Logitech
+dotnet test tests/BatteryMeter.Tests --filter Category=Hardware --logger "console;verbosity=detailed"       # Windows Bluetooth
 ```
 
 ## Layout
 
-- `src/BatteryMeter/Batteries`: the device model, the monitor that polls every source and remembers disconnected devices, and the text/summaries.
-- `src/BatteryMeter/Logitech`: HID++ wire format, request/reply channel, battery features, HID transport.
-- `src/BatteryMeter/Bluetooth`: Windows' Bluetooth battery property.
-- `src/BatteryMeter/Tray`, `Popup`, `Shortcuts`, `Settings`: the UI and what it remembers.
-- `tools/make-icon.ps1`: draws `app.ico`.
+- `src/BatteryMeter.Core`: what both apps share, with no UI or OS APIs.
+  - `Batteries`: the device model, the monitor that polls every source and remembers disconnected devices, and the text/summaries.
+  - `Logitech`: HID++ wire format, request/reply channel, battery features, HID transport (HidSharp, on Windows and macOS).
+  - `Popup/DeviceRow.cs`, `Settings/JsonFileStore.cs`: a device as the popups show it, and settings as JSON.
+- `src/BatteryMeter`: the Windows app (WPF). `Bluetooth` is Windows' Bluetooth battery property; `Tray`, `Popup`, `Shortcuts`, `Settings` are the UI and what it remembers.
+- `src/BatteryMeter.Mac`: the macOS app (Avalonia). `Bluetooth` reads system_profiler; `Tray` is the menu bar icon and the login item; `Shortcuts` registers through Carbon.
+- `tools/make-icon.ps1`: draws `app.ico`, which the Mac app's icon is made from too.
+- `tools/make-mac-app.sh`: builds `Battery Meter.app`.
 - `tools/bluetooth-report.ps1`: lists the Bluetooth devices Windows knows, with the battery level and connection state Battery Meter reads; send it to someone whose device is missing.
 
-Adding a vendor means writing another `IBatterySource` and registering it in `App.xaml.cs`.
+Adding a vendor means writing another `IBatterySource` (in Core if it works on both) and registering it in
+`App.xaml.cs` (Windows) and `App.cs` (macOS).

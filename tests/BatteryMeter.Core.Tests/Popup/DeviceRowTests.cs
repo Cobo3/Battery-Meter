@@ -25,6 +25,14 @@ public class DeviceRowTests
     }
 
     [Test]
+    public void KeepsTheKind_EachAppPicksItsIcon()
+    {
+        var row = DeviceRow.From(new MonitoredDevice(chargingMouse, now), now);
+
+        Assert.That(row.Kind, Is.EqualTo(DeviceKind.Mouse));
+    }
+
+    [Test]
     public void ShowsNameAndPercentage()
     {
         var row = DeviceRow.From(new MonitoredDevice(chargingMouse, now), now);

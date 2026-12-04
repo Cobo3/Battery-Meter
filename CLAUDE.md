@@ -3,31 +3,54 @@
 See README.md for what the app does and how it is laid out.
 
 ## Stack
-- .NET 10, WPF for windows, WinForms only for `NotifyIcon`. TFM `net10.0-windows10.0.19041.0` for the WinRT device APIs.
-- HidSharp for HID access. NUnit 4 tests; the test project references the app project directly (internals visible).
+- Three projects: `BatteryMeter.Core` (net10.0: devices, HID++, settings; no UI, no OS APIs), `BatteryMeter`
+  (Windows) and `BatteryMeter.Mac` (macOS). Core's types are internal, visible to both apps and all test projects.
+- Windows: .NET 10, WPF for windows, WinForms only for `NotifyIcon`. TFM `net10.0-windows10.0.19041.0` for the WinRT
+  device APIs. `EnableWindowsTargeting` lets it (and its tests) build on a Mac; they only run on Windows.
+- macOS: Avalonia 12, UI built in code (no XAML), Fluent theme forced dark to match the Windows popup.
+- HidSharp for HID access on both. NUnit 4 tests: `BatteryMeter.Core.Tests` (anywhere), `BatteryMeter.Tests` (Windows),
+  `BatteryMeter.Mac.Tests` (macOS); each references its app project directly.
 
 ## HID++ facts learnt the hard way
 - Windows exposes each HID top-level collection as its own device: the short (0x10) and long (0x11)
   HID++ reports live in different collections of the same USB interface. `HidSharpTransport` groups them
   by `InterfaceKey` and listens to both, because a receiver answers long requests for an empty slot with a
   short HID++ 1.0 error.
+- macOS doesn't split collections: one IOHIDDevice has both report ids, so `HidppInterface` holds it as both
+  short and long and `Collections` opens it once. Its paths are IOService paths; `InterfaceKey` leaves them whole.
 - Index 0xFF: a direct device answers the root ping with protocol 4.x; a receiver answers with a 1.0 error,
   and its paired devices are at 1-6.
 - The G733 has no percentage feature, only 0x1F20 (ADC measurement, millivolts); `LiIonCurve` estimates.
 - Only one refresh at a time (`BatteryMonitor` joins the running one): two channels with the same software
   id on one device would take each other's replies.
 
+## Mac app facts
+- Clicking a menu bar icon opens its menu (Avalonia's TrayIcon can't take a plain click on macOS), so the menu
+  lists the devices itself; the popup (Show Devices, the shortcut) has the full view, top right under the menu bar.
+- The menu bar icon is a template image when plain (macOS tints it) and a coloured one when low or charging, with
+  its outline drawn for the system's light or dark look (`PlatformSettings`, not the app's forced dark theme).
+- The shortcut is a Carbon `RegisterEventHotKey` with `kEventHotKeyExclusive`: no permissions needed, and a second
+  registration of the same combination fails, which stands in for "another app holds it". Keys are `PhysicalKey`s
+  mapped to `kVK_*` codes (`MacKeyCodes`). After a successful set the shortcut window suspends it again, or pressing
+  it a second time would fire the hotkey instead of reaching the window.
+- Open at Login is a launchd agent plist, not SMAppService, which needs a signed bundle. No KeepAlive: Quit stays quit.
+- Bluetooth batteries come from `system_profiler SPBluetoothDataType -json` (connected devices only; `~1 s`).
+- `BATTERY_METER_DEMO=1` (Debug builds) adds made-up devices, to check the UI without hardware.
+- Only checked on an Apple silicon Mac without a Logitech receiver: the HID++ path on macOS hasn't seen real hardware yet.
+
 ## App behaviour worth knowing
-- Start with Windows is applied only in Release builds (`#if !DEBUG` in `App.xaml.cs`): a Debug run would
-  point the Run key at the build folder. Test it with the published exe.
+- Start with Windows / Open at Login is applied only in Release builds (`#if !DEBUG` in `App.xaml.cs` and the Mac
+  `App.cs`): a Debug run would point the OS at the build folder. Test it with the published exe or app bundle.
 - Disconnected devices are remembered for the session only (`BatteryMonitor`), not saved to disk.
 - The shareable exe is `dotnet publish src/BatteryMeter -p:PublishProfile=Shareable` (self-contained single
   file, ~80 MB). It publishes straight to `%LocalAppData%\Programs\Battery Meter`, the copy Toni runs: the
   publish fails while that app is running, so ask him to quit it first. WPF can't be trimmed; a framework-dependent build would be ~3 MB but needs the .NET 10
   Desktop Runtime installed.
 
+- The Mac app bundle is `tools/make-mac-app.sh` (`--install` copies it to `~/Applications`). Ad-hoc signed, not notarized.
+
 ## Releasing
-- A release is a "Version X.Y.Z" commit bumping `<Version>` in the csproj, an annotated tag `vX.Y.Z`
+- A release is a "Version X.Y.Z" commit bumping `<Version>` in `Directory.Build.props` (both apps), an annotated tag `vX.Y.Z`
   ("Battery Meter X.Y.Z"), and a GitHub release of the same name with `BatteryMeter.exe` attached. Its notes
   keep the previous release's sections (What's new, Install, Use, Supported devices), written for users.
 - Build the release exe with `-p:PublishDir=<another folder>` added to the publish command: it doesn't touch
@@ -47,5 +70,8 @@ See README.md for what the app does and how it is laid out.
   (they go Inconclusive without one).
 - A WPF `HwndSource` is created `WS_VISIBLE` by default, and creating one activates it, even message-only:
   `GlobalHotkey` passes no style, or the shortcut window (which closes on deactivation) closes mid-`TrySet`.
+- Mac UI can be driven from the shell for checks: `screencapture -x -R x,y,w,h file.png`, and System Events
+  (`tell process ... to click menu bar item 1 of last menu bar`). Use `last menu bar`: while a popup is open the
+  app is active and `menu bar 1` is its main menu (Apple menu included).
 - UI looks are checked by eye (run the app, open the popup); behaviour behind it lives in testable classes
   (`BatterySummary`, `BatteryMonitor`, `DeviceRow`).

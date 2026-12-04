@@ -1,8 +1,12 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/BatteryMeter.Core/BatteryMeter.Core.csproj" />
+    <Project Path="src/BatteryMeter.Mac/BatteryMeter.Mac.csproj" />
     <Project Path="src/BatteryMeter/BatteryMeter.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/BatteryMeter.Core.Tests/BatteryMeter.Core.Tests.csproj" />
+    <Project Path="tests/BatteryMeter.Mac.Tests/BatteryMeter.Mac.Tests.csproj" />
     <Project Path="tests/BatteryMeter.Tests/BatteryMeter.Tests.csproj" />
   </Folder>
 </Solution>

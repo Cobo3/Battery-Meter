@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What the Windows and Mac apps share: the device model, HID++ and settings. No UI, no OS APIs. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>BatteryMeter</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BatteryMeter" />
+    <InternalsVisibleTo Include="BatteryMeter.Mac" />
+    <InternalsVisibleTo Include="BatteryMeter.Tests" />
+    <InternalsVisibleTo Include="BatteryMeter.Core.Tests" />
+    <InternalsVisibleTo Include="BatteryMeter.Mac.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="HidSharp" Version="2.6.4" />
+  </ItemGroup>
+
+</Project>
