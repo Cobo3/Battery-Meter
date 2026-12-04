@@ -1,16 +1,19 @@
 #!/bin/zsh
 # Builds "Battery Meter.app" for macOS: a self-contained menu bar app (no Dock icon) that runs without
-# installing .NET. Run from anywhere: tools/make-mac-app.sh [--install] [--rid osx-arm64|osx-x64]
+# installing .NET. Run from anywhere: tools/make-mac-app.sh [--install] [--zip] [--rid osx-arm64|osx-x64]
 #   --install  also copies the app to /Applications, replacing the copy there (quit it first).
+#   --zip      also zips it as BatteryMeter-mac-arm64.zip (or -x64), the file a release carries for auto-update.
 # The app is ad-hoc signed, not notarized: on another Mac, the first launch needs right-click > Open.
 set -euo pipefail
 
 root=${0:A:h:h}
 rid=osx-arm64
 install=false
+zip=false
 while (( $# )); do
     case $1 in
         --install) install=true ;;
+        --zip) zip=true ;;
         --rid) rid=$2; shift ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;
     esac
@@ -79,4 +82,11 @@ if $install; then
     rm -rf "/Applications/Battery Meter.app"
     cp -R "$app" /Applications/
     echo "Installed /Applications/Battery Meter.app"
+fi
+
+if $zip; then
+    archive=$out/BatteryMeter-mac-${rid#osx-}.zip
+    rm -f $archive
+    ditto -c -k --keepParent "$app" $archive # ditto, not zip: keeps the bundle's symlinks and signature.
+    echo "Zipped $archive"
 fi

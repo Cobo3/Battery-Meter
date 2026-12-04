@@ -5,6 +5,7 @@ using BatteryMeter.Batteries;
 using BatteryMeter.Mac.Popup;
 using BatteryMeter.Mac.Shortcuts;
 using BatteryMeter.Popup;
+using BatteryMeter.Updates;
 
 namespace BatteryMeter.Mac.Tray;
 
@@ -19,16 +20,18 @@ internal sealed class MenuBarIcon : IDisposable
     readonly BatteryMonitor monitor;
     readonly ShortcutService shortcuts;
     readonly LoginItem loginItem;
+    readonly Updater updater;
     readonly Action showDevices;
     readonly Action setShortcut;
     readonly Action quit;
     readonly IPlatformSettings? platformSettings;
 
-    public MenuBarIcon(BatteryMonitor monitor, ShortcutService shortcuts, LoginItem loginItem, Action showDevices, Action setShortcut, Action quit)
+    public MenuBarIcon(BatteryMonitor monitor, ShortcutService shortcuts, LoginItem loginItem, Updater updater, Action showDevices, Action setShortcut, Action quit)
     {
         this.monitor = monitor;
         this.shortcuts = shortcuts;
         this.loginItem = loginItem;
+        this.updater = updater;
         this.showDevices = showDevices;
         this.setShortcut = setShortcut;
         this.quit = quit;
@@ -42,6 +45,7 @@ internal sealed class MenuBarIcon : IDisposable
         };
 
         monitor.Changed += Update;
+        updater.Changed += Rebuild;
         platformSettings = Application.Current!.PlatformSettings;
         if (platformSettings is not null)
             platformSettings.ColorValuesChanged += OnColorValuesChanged;
@@ -80,6 +84,9 @@ internal sealed class MenuBarIcon : IDisposable
         openAtLogin.ToggleType = MenuItemToggleType.CheckBox;
         openAtLogin.IsChecked = loginItem.IsEnabled;
         menu.Items.Add(openAtLogin);
+        var checkForUpdates = Item(updater.MenuText(titleCase: true), () => _ = updater.CheckAsync());
+        checkForUpdates.IsEnabled = !updater.IsBusy;
+        menu.Items.Add(checkForUpdates);
         menu.Items.Add(new NativeMenuItemSeparator());
         menu.Items.Add(Item("Quit Battery Meter", quit));
     }
@@ -107,6 +114,7 @@ internal sealed class MenuBarIcon : IDisposable
         if (platformSettings is not null)
             platformSettings.ColorValuesChanged -= OnColorValuesChanged;
         monitor.Changed -= Update;
+        updater.Changed -= Rebuild;
         trayIcon.IsVisible = false;
         trayIcon.Dispose();
     }

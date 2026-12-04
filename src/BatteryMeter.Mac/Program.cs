@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using BatteryMeter.Updates;
 
 namespace BatteryMeter.Mac;
 
@@ -8,6 +9,7 @@ static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        Relaunch.WaitForPreviousInstance(args); // After an update, the old version may still hold the mutex.
         using var singleInstance = new Mutex(initiallyOwned: true, @"Local\BatteryMeter-5B0E2C1A", out var isFirstInstance);
         if (!isFirstInstance)
             return 0;

@@ -7,6 +7,7 @@ using BatteryMeter.Popup;
 using BatteryMeter.Settings;
 using BatteryMeter.Shortcuts;
 using BatteryMeter.Tray;
+using BatteryMeter.Updates;
 
 namespace BatteryMeter;
 
@@ -23,6 +24,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        Relaunch.WaitForPreviousInstance(e.Args); // After an update, the old version may still hold the mutex.
         singleInstance = new Mutex(initiallyOwned: true, @"Local\BatteryMeter-5B0E2C1A", out var isFirstInstance);
         if (!isFirstInstance)
         {
@@ -38,6 +40,10 @@ public partial class App : Application
         settings = autoStart.ApplyAtStartup(settings);
         settingsStore.Save(settings);
 #endif
+
+        var updateInstaller = ExeUpdateInstaller.ForThisExecutable();
+        updateInstaller.CleanUp();
+        var updater = Updater.ForThisApp(updateInstaller, Shutdown);
 
         var monitor = new BatteryMonitor([new LogitechBatterySource(), new BluetoothBatterySource()], TimeProvider.System);
         DevicesPopup? popup = null;
@@ -56,12 +62,20 @@ public partial class App : Application
             window.Activate(); // It listens to the keyboard.
         }
 
-        trayIcon = new TrayIcon(monitor, shortcuts, autoStart, popup.Toggle, Shutdown);
+        trayIcon = new TrayIcon(monitor, shortcuts, autoStart, updater, popup.Toggle, Shutdown);
 
         var timer = new DispatcherTimer { Interval = backgroundRefreshInterval };
         timer.Tick += (_, _) => monitor.RefreshAsync();
         timer.Start();
         _ = monitor.RefreshAsync();
+
+        var updateTimer = new DispatcherTimer { Interval = Updater.FirstCheckDelay };
+        updateTimer.Tick += (_, _) =>
+        {
+            updateTimer.Interval = Updater.CheckInterval;
+            _ = updater.CheckAsync();
+        };
+        updateTimer.Start();
     }
 
     protected override void OnExit(ExitEventArgs e)
