@@ -47,6 +47,11 @@ See README.md for what the app does and how it is laid out.
   IOKit `IHidppTransport` in the Mac app. Only checked on a Mac without a Logitech receiver.
 
 ## App behaviour worth knowing
+- Auto-update (`Core/Updates`): `Updater` checks GitHub, downloads to the installer's path and refuses a file whose
+  SHA-256 isn't the asset's `digest`; `IUpdateInstaller` swaps by renames (`InstallSwap`: a running exe can be renamed,
+  not overwritten) and starts the new copy with `--updated-from <pid>`, which waits for the old one to exit before
+  taking the single-instance mutex (`Relaunch`). The new copy's `CleanUp` deletes the old one. Debug builds never install.
+  Checked end to end on macOS against a local server (`BATTERY_METER_RELEASES_URL`); the Windows swap only built, not run.
 - Start with Windows / Open at Login is applied only in Release builds (`#if !DEBUG` in `App.xaml.cs` and the Mac
   `App.cs`): a Debug run would point the OS at the build folder. Test it with the published exe or app bundle.
 - Disconnected devices are remembered for the session only (`BatteryMonitor`), not saved to disk.
@@ -59,7 +64,10 @@ See README.md for what the app does and how it is laid out.
 
 ## Releasing
 - A release is a "Version X.Y.Z" commit bumping `<Version>` in `Directory.Build.props` (both apps), an annotated tag `vX.Y.Z`
-  ("Battery Meter X.Y.Z"), and a GitHub release of the same name with `BatteryMeter.exe` attached. Its notes
+  ("Battery Meter X.Y.Z"), and a GitHub release of the same name with `BatteryMeter.exe`, `BatteryMeter-mac-arm64.zip`
+  and `BatteryMeter-mac-x64.zip` attached (`tools/make-mac-app.sh --zip [--rid osx-x64]`). The apps auto-update from
+  `releases/latest` by those exact asset names: a release missing a platform's file leaves that platform on its version.
+  Never mark a broken build as latest: every running copy installs it within 6 hours. Its notes
   keep the previous release's sections (What's new, Install, Use, Supported devices), written for users.
 - Build the release exe with `-p:PublishDir=<another folder>` added to the publish command: it doesn't touch
   the running copy, so Toni needn't quit the app.

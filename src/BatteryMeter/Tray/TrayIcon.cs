@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Windows.Forms;
 using BatteryMeter.Batteries;
+using BatteryMeter.Updates;
 using Microsoft.Win32;
 
 namespace BatteryMeter.Tray;
@@ -10,19 +11,24 @@ internal sealed class TrayIcon : IDisposable
 {
     readonly NotifyIcon notifyIcon;
     readonly BatteryMonitor monitor;
+    readonly Updater updater;
+    readonly ToolStripMenuItem checkForUpdates;
     Icon? currentIcon;
 
-    public TrayIcon(BatteryMonitor monitor, AutoStart autoStart, Action toggleDevices, Action exit)
+    public TrayIcon(BatteryMonitor monitor, AutoStart autoStart, Updater updater, Action toggleDevices, Action exit)
     {
         this.monitor = monitor;
+        this.updater = updater;
 
         var showDevices = new ToolStripMenuItem("Show devices", null, (_, _) => toggleDevices());
         var startWithWindows = new ToolStripMenuItem("Start with Windows") { CheckOnClick = true };
         startWithWindows.CheckedChanged += (_, _) => autoStart.IsEnabled = startWithWindows.Checked;
+        checkForUpdates = new ToolStripMenuItem("", null, (_, _) => updater.CheckAsync());
 
         var menu = new ContextMenuStrip();
         menu.Items.Add(showDevices);
         menu.Items.Add(startWithWindows);
+        menu.Items.Add(checkForUpdates);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Exit", null, (_, _) => exit()));
         showDevices.Font = new Font(menu.Font, System.Drawing.FontStyle.Bold);
@@ -37,6 +43,8 @@ internal sealed class TrayIcon : IDisposable
         };
 
         monitor.Changed += Update;
+        updater.Changed += UpdateCheckForUpdates;
+        UpdateCheckForUpdates();
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         Update();
     }
@@ -45,6 +53,12 @@ internal sealed class TrayIcon : IDisposable
     {
         if (e.Category == UserPreferenceCategory.General) // Light/dark taskbar switch.
             Update();
+    }
+
+    void UpdateCheckForUpdates()
+    {
+        checkForUpdates.Text = updater.MenuText(titleCase: false);
+        checkForUpdates.Enabled = !updater.IsBusy;
     }
 
     void Update()
@@ -62,6 +76,7 @@ internal sealed class TrayIcon : IDisposable
     {
         SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         monitor.Changed -= Update;
+        updater.Changed -= UpdateCheckForUpdates;
         notifyIcon.Visible = false; // Otherwise the icon lingers until the mouse passes over it.
         notifyIcon.Dispose();
         currentIcon?.Dispose();

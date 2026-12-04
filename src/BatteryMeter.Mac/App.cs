@@ -11,6 +11,8 @@ using BatteryMeter.Mac.Popup;
 using BatteryMeter.Mac.Settings;
 using BatteryMeter.Mac.Shortcuts;
 using BatteryMeter.Mac.Tray;
+using BatteryMeter.Mac.Updates;
+using BatteryMeter.Updates;
 
 namespace BatteryMeter.Mac;
 
@@ -44,6 +46,10 @@ internal sealed class App : Application
         settingsStore.Save(settings);
 #endif
 
+        var updateInstaller = BundleUpdateInstaller.ForThisApp();
+        updateInstaller.CleanUp();
+        var updater = Updater.ForThisApp(updateInstaller, () => desktop.Shutdown());
+
         List<IBatterySource> sources = [new LogitechBatterySource(), new SystemProfilerBatterySource()];
 #if DEBUG
         if (DemoBatterySource.IsRequested)
@@ -66,7 +72,7 @@ internal sealed class App : Application
             window.Activate(); // It listens to the keyboard.
         }
 
-        menuBarIcon = new MenuBarIcon(monitor, loginItem, popup.Toggle, popup.ShowPopup, () => desktop.Shutdown());
+        menuBarIcon = new MenuBarIcon(monitor, loginItem, updater, popup.Toggle, popup.ShowPopup, () => desktop.Shutdown());
         desktop.Exit += (_, _) =>
         {
             menuBarIcon?.Dispose();
@@ -77,5 +83,13 @@ internal sealed class App : Application
         timer.Tick += (_, _) => monitor.RefreshAsync();
         timer.Start();
         _ = monitor.RefreshAsync();
+
+        var updateTimer = new DispatcherTimer { Interval = Updater.FirstCheckDelay };
+        updateTimer.Tick += (_, _) =>
+        {
+            updateTimer.Interval = Updater.CheckInterval;
+            _ = updater.CheckAsync();
+        };
+        updateTimer.Start();
     }
 }
