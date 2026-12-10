@@ -27,7 +27,7 @@ public class DeviceRowTests
     [Test]
     public void NoLevel_EmptyBar()
     {
-        var headset = new DeviceBattery("headset", "G733", DeviceKind.Headset, new BatteryReading(null, ChargeState.Charging, IsApproximate: true));
+        var headset = new DeviceBattery("headset", "G733", DeviceKind.Headset, new BatteryReading(null, ChargeState.Charging, Accuracy: BatteryAccuracy.Voltage));
 
         var row = DeviceRow.From(new MonitoredDevice(headset, now), now);
 

@@ -65,7 +65,7 @@ internal sealed class BatteryMonitor(IReadOnlyList<IBatterySource> sources, Time
     /// </summary>
     DeviceBattery HoldWhileCharging(DeviceBattery device)
     {
-        if (!device.Battery.IsApproximate || device.Battery.Charge != ChargeState.Charging)
+        if (device.Battery.Accuracy != BatteryAccuracy.Voltage || device.Battery.Charge != ChargeState.Charging)
             return device;
 
         var before = Devices.FirstOrDefault(known => known.Device.Id == device.Id)?.Device.Battery.Percent;

@@ -25,7 +25,7 @@ public class HidppBatteryFeaturesTests
     {
         var reading = HidppBatteryFeatures.Decode(HidppBatteryFeatures.UnifiedBattery, [0, (byte)levelFlags, 0, 0]);
 
-        Assert.That(reading, Is.EqualTo(new BatteryReading(expectedPercent, ChargeState.Discharging, IsApproximate: true)));
+        Assert.That(reading, Is.EqualTo(new BatteryReading(expectedPercent, ChargeState.Discharging, BatteryAccuracy.Coarse)));
     }
 
     [TestCase(0, ChargeState.Discharging)]
@@ -56,7 +56,7 @@ public class HidppBatteryFeaturesTests
         // 3840 mV, big-endian
         var reading = HidppBatteryFeatures.Decode(HidppBatteryFeatures.BatteryVoltage, [0x0F, 0x00, (byte)flags]);
 
-        Assert.That(reading, Is.EqualTo(new BatteryReading(LiIonCurve.PercentFor(3840), expected, IsApproximate: true)));
+        Assert.That(reading, Is.EqualTo(new BatteryReading(LiIonCurve.PercentFor(3840), expected, BatteryAccuracy.Voltage)));
     }
 
     [TestCase(0x01, ChargeState.Discharging)]
@@ -66,7 +66,7 @@ public class HidppBatteryFeaturesTests
         // 3840 mV, big-endian
         var reading = HidppBatteryFeatures.Decode(HidppBatteryFeatures.AdcMeasurement, [0x0F, 0x00, (byte)flags]);
 
-        Assert.That(reading, Is.EqualTo(new BatteryReading(LiIonCurve.PercentFor(3840), expected, IsApproximate: true)));
+        Assert.That(reading, Is.EqualTo(new BatteryReading(LiIonCurve.PercentFor(3840), expected, BatteryAccuracy.Voltage)));
     }
 
     [Test]

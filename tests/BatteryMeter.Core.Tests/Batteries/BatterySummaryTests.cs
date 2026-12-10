@@ -7,7 +7,7 @@ public class BatterySummaryTests
     static readonly DateTimeOffset now = new(2026, 12, 2, 18, 0, 0, TimeSpan.Zero);
 
     static MonitoredDevice Device(string name, int? percent, ChargeState charge = ChargeState.Discharging, bool approximate = false, bool connected = true) =>
-        new(new DeviceBattery(name, name, DeviceKind.Mouse, new BatteryReading(percent, charge, approximate)), now, connected);
+        new(new DeviceBattery(name, name, DeviceKind.Mouse, new BatteryReading(percent, charge, approximate ? BatteryAccuracy.Voltage : BatteryAccuracy.Exact)), now, connected);
 
     [Test]
     public void Lowest_IsTheLowest()
@@ -102,13 +102,13 @@ public class BatterySummaryTests
     [TestCase(true, "~35%", TestName = "PercentText_Approximate_HasTilde")]
     public void PercentText(bool approximate, string expected)
     {
-        Assert.That(BatterySummary.PercentText(new BatteryReading(35, ChargeState.Discharging, approximate)), Is.EqualTo(expected));
+        Assert.That(BatterySummary.PercentText(new BatteryReading(35, ChargeState.Discharging, approximate ? BatteryAccuracy.Coarse : BatteryAccuracy.Exact)), Is.EqualTo(expected));
     }
 
     [Test]
     public void PercentText_NoLevel_IsADash()
     {
-        Assert.That(BatterySummary.PercentText(new BatteryReading(null, ChargeState.Charging, IsApproximate: true)), Is.EqualTo("—"));
+        Assert.That(BatterySummary.PercentText(new BatteryReading(null, ChargeState.Charging, Accuracy: BatteryAccuracy.Voltage)), Is.EqualTo("—"));
     }
 
     [Test]

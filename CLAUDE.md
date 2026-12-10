@@ -30,8 +30,11 @@ See README.md for what the app does and how it is laid out.
   (`BTHENUM\{0000111E-...}`, class System). `BluetoothBatterySource` looks across the device's container.
 - `DN_DEVICE_DISCONNECTED` in the device node's status marks a paired device that is off or out of range, for
   classic devices as for LE ones.
-- A DualSense shows no level in Settings: Windows doesn't get one. Steam reads it from the controller's own HID
-  input reports.
+- A DualSense shows no level in Settings: Windows doesn't get one. It is in the controller's own HID input reports
+  (`DualSenseReport`, after Linux's hid-playstation.c). Over Bluetooth only the full report 0x31 has it, and the
+  controller sends it only once switched (Steam does); Toni chose to only listen, never switch it. Windows pads every
+  report to the longest, so USB vs Bluetooth is told by the max input report length (64 vs 78). Not yet checked on a
+  real controller: none on Toni's PC.
 
 ## Mac app facts
 - The menu bar icon is our own NSStatusItem (`StatusItem`, through the Objective-C runtime): Avalonia's TrayIcon
