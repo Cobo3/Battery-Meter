@@ -68,6 +68,9 @@ See README.md for what the app does and how it is laid out.
 - Start with Windows / Open at Login is applied only in Release builds (`#if !DEBUG` in `App.xaml.cs` and the Mac
   `App.cs`): a Debug run would point the OS at the build folder. Test it with the published exe or app bundle.
 - Disconnected devices are remembered for the session only (`BatteryMonitor`), not saved to disk.
+- A voltage estimate reads ~100% while charging, so `BatteryMonitor` holds the level read before the device was
+  plugged in (`Percent` null, shown as "—", when there is none). A few minutes after unplugging the voltage is still
+  settling: expect it a few points high at first.
 - The shareable exe is `dotnet publish src/BatteryMeter -p:PublishProfile=Shareable` (self-contained single
   file, ~80 MB). It publishes straight to `%LocalAppData%\Programs\Battery Meter`, the copy Toni runs: the
   publish fails while that app is running, so ask him to quit it first. WPF can't be trimmed; a framework-dependent build would be ~3 MB but needs the .NET 10
