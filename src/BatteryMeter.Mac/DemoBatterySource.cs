@@ -19,7 +19,7 @@ internal sealed class DemoBatterySource : IBatterySource
         [
             new("demo:keyboard", "MX Keys S", DeviceKind.Keyboard, new BatteryReading(80, ChargeState.Discharging)),
             new("demo:mouse", "MX Master 4", DeviceKind.Mouse, new BatteryReading(12, ChargeState.Discharging)),
-            new("demo:headset", "G733", DeviceKind.Headset, new BatteryReading(41, ChargeState.Charging, IsApproximate: true)),
+            new("demo:headset", "G733", DeviceKind.Headset, new BatteryReading(41, ChargeState.Charging, BatteryAccuracy.Voltage)),
         ];
         if (reads++ == 0)
             devices.Add(new("demo:gamepad", "DUALSHOCK 4", DeviceKind.Gamepad, new BatteryReading(55, ChargeState.Discharging)));

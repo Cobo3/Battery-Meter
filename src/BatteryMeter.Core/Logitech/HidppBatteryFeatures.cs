@@ -55,7 +55,7 @@ internal static class HidppBatteryFeatures
             >= 2 => 20,  // low
             _ => 5,      // critical
         };
-        return new BatteryReading(levelPercent, charge, IsApproximate: true);
+        return new BatteryReading(levelPercent, charge, BatteryAccuracy.Coarse);
     }
 
     // [level %, next level %, status]
@@ -86,7 +86,7 @@ internal static class HidppBatteryFeatures
                 1 => ChargeState.Full,
                 _ => ChargeState.Unknown,
             };
-        return new BatteryReading(LiIonCurve.PercentFor(millivolts), charge, IsApproximate: true);
+        return new BatteryReading(LiIonCurve.PercentFor(millivolts), charge, BatteryAccuracy.Voltage);
     }
 
     // [millivolts big-endian, flags]; flags bit 0 = measurement valid (device on), bit 1 = charging.
@@ -98,6 +98,6 @@ internal static class HidppBatteryFeatures
 
         var millivolts = reply[0] << 8 | reply[1];
         var charge = (flags & 0x02) != 0 ? ChargeState.Charging : ChargeState.Discharging;
-        return new BatteryReading(LiIonCurve.PercentFor(millivolts), charge, IsApproximate: true);
+        return new BatteryReading(LiIonCurve.PercentFor(millivolts), charge, BatteryAccuracy.Voltage);
     }
 }
