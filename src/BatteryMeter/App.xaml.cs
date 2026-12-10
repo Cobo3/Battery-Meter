@@ -6,6 +6,7 @@ using BatteryMeter.Logitech;
 using BatteryMeter.Popup;
 using BatteryMeter.Settings;
 using BatteryMeter.Shortcuts;
+using BatteryMeter.Sony;
 using BatteryMeter.Tray;
 using BatteryMeter.Updates;
 
@@ -45,7 +46,7 @@ public partial class App : Application
         updateInstaller.CleanUp();
         var updater = Updater.ForThisApp(updateInstaller, Shutdown);
 
-        var monitor = new BatteryMonitor([new LogitechBatterySource(), new BluetoothBatterySource()], TimeProvider.System);
+        var monitor = new BatteryMonitor([new LogitechBatterySource(), new BluetoothBatterySource(), new DualSenseBatterySource()], TimeProvider.System);
         DevicesPopup? popup = null;
         shortcuts = new ShortcutService(() => popup?.ShowPopup()); // Never pressed before Load, below.
         popup = new DevicesPopup(monitor, updater, shortcuts, SetShortcut);

@@ -42,8 +42,8 @@ Settings live in `~/Library/Application Support/Battery Meter/settings.json`.
 
 On both, levels refresh every 5 minutes and whenever the popup opens.
 
-A level marked `~` is estimated from the battery's voltage (headsets such as the Logitech G733 report nothing else).
-While such a device charges, the charger raises the voltage, so it keeps showing the level it had when it was
+A level marked `~` is approximate: reported in steps (a DualSense in steps of 10%) or estimated from the battery's
+voltage (headsets such as the Logitech G733 report nothing else). While a voltage-estimated device charges, the charger raises the voltage, so it keeps showing the level it had when it was
 plugged in, or `—` if it was already charging when the app started; the reading is fresh again once it's unplugged.
 
 ## Updates
@@ -94,6 +94,7 @@ System Settings > Privacy & Security.
 | --- | --- | --- | --- |
 | Logitech | Anything on a Bolt, Unifying or Lightspeed receiver, and Logitech G headsets with a USB dongle | HID++ 2.0, Logitech's protocol, over Windows HID | Not yet: HidSharp finds no HID devices on current macOS (see below) |
 | Bluetooth | Devices whose battery the OS shows in its settings (Bluetooth LE with the Battery Service, hands-free headsets, Apple's keyboards, mice, trackpads and AirPods) | The battery property Windows keeps on the device | What `system_profiler SPBluetoothDataType` and the accessory power sources (`pmset -g accps`) report |
+| PlayStation | DualSense and DualSense Edge controllers | The controller's own HID input reports: always over USB; over Bluetooth only while Steam or a game has switched it to full reports (the app never switches it, which can break DirectInput games) | Not yet |
 
 Tested on an MX Keys S and MX Master 4 (Bolt) and a G733 headset (Lightspeed dongle), on Windows.
 Headsets that only report a voltage show an estimate, written `~40%`; it moves with the load,
@@ -137,7 +138,7 @@ register ⌃⌥⇧⌘F18/F19; login item tests write to a temporary folder.
 To see what the real devices on your machine report:
 
 ```powershell
-dotnet test tests/BatteryMeter.Core.Tests --filter Category=Hardware --logger "console;verbosity=detailed"  # Logitech
+dotnet test tests/BatteryMeter.Core.Tests --filter Category=Hardware --logger "console;verbosity=detailed"  # Logitech, DualSense
 dotnet test tests/BatteryMeter.Tests --filter Category=Hardware --logger "console;verbosity=detailed"       # Windows Bluetooth
 ```
 
@@ -146,6 +147,7 @@ dotnet test tests/BatteryMeter.Tests --filter Category=Hardware --logger "consol
 - `src/BatteryMeter.Core`: what both apps share, with no UI or OS APIs.
   - `Batteries`: the device model, the monitor that polls every source and remembers disconnected devices, and the text/summaries.
   - `Logitech`: HID++ wire format, request/reply channel, battery features, HID transport (HidSharp, on Windows and macOS).
+  - `Sony`: the DualSense's battery, read from its input reports.
   - `Popup/DeviceRow.cs`, `Settings/JsonFileStore.cs`: a device as the popups show it, and settings as JSON.
 - `src/BatteryMeter`: the Windows app (WPF). `Bluetooth` is Windows' Bluetooth battery property; `Tray`, `Popup`, `Shortcuts`, `Settings` are the UI and what it remembers.
 - `src/BatteryMeter.Mac`: the macOS app (Avalonia). `Bluetooth` reads system_profiler and the accessory power sources; `Tray` is the menu bar icon and the login item; `Shortcuts` registers through Carbon.
