@@ -24,6 +24,15 @@ See README.md for what the app does and how it is laid out.
 - Only one refresh at a time (`BatteryMonitor` joins the running one): two channels with the same software
   id on one device would take each other's replies.
 
+## Windows Bluetooth facts
+- The level Settings shows is `DEVPKEY_Bluetooth_Battery`, but not always on the device's own node: a Bluetooth LE
+  device has it on `BTHLE\DEV_...`, a classic headset (a Belkin SoundForm Isolate) on its Hands-Free AG node
+  (`BTHENUM\{0000111E-...}`, class System). `BluetoothBatterySource` looks across the device's container.
+- `DN_DEVICE_DISCONNECTED` in the device node's status marks a paired device that is off or out of range, for
+  classic devices as for LE ones.
+- A DualSense shows no level in Settings: Windows doesn't get one. Steam reads it from the controller's own HID
+  input reports.
+
 ## Mac app facts
 - The menu bar icon is our own NSStatusItem (`StatusItem`, through the Objective-C runtime): Avalonia's TrayIcon
   on macOS only attaches a menu, which takes every click. A click toggles the popup (top right under the menu bar);
