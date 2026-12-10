@@ -157,9 +157,9 @@ internal sealed class DevicesPopup : Window
 
     public void ShowPopup()
     {
-        ShowDevices(); // "Last seen" times have moved on since the last refresh.
         ToolTip.SetTip(shortcutButton, ShortcutToolTip(shortcuts)); // The shortcut may have changed, or been freed by another app.
         Show();
+        ShowDevices(); // "Last seen" times have moved on since the last refresh; a charging row's glint starts once shown.
         MenuBarCorner.Place(this);
         Activate();
         _ = monitor.RefreshAsync();
@@ -239,18 +239,14 @@ internal sealed class DevicesPopup : Window
         var icon = new TextBlock { Text = KindSymbol.For(row.Kind), FontSize = 16, VerticalAlignment = VerticalAlignment.Center };
         grid.Children.Add(icon);
 
-        var bar = new ProgressBar
+        var fill = row.Fill switch
         {
-            Minimum = 0,
-            Maximum = 100,
-            Value = row.Percent,
-            Height = 4,
-            MinHeight = 4,
-            Margin = new Thickness(0, 5, 0, 0),
-            Background = Palette.Track,
-            // A disconnected device is grey even when low.
-            Foreground = !row.IsConnected ? Palette.DisconnectedFill : row.IsLow ? Palette.LowFill : Palette.Fill,
+            BarFill.Low => Palette.LowFill,
+            BarFill.Charging => Palette.Good,
+            BarFill.Disconnected => Palette.DisconnectedFill,
+            _ => Palette.Fill,
         };
+        var bar = new LevelBar(row.Percent, fill, row.Glints) { Margin = new Thickness(0, 5, 0, 0) };
         var middle = new StackPanel { Children = { new TextBlock { Text = row.Name, Foreground = Palette.Text, TextTrimming = TextTrimming.CharacterEllipsis }, bar } };
         if (row.StatusText is { } status)
             middle.Children.Add(new TextBlock { Text = status, Foreground = Palette.SecondaryText, FontSize = 11, Margin = new Thickness(0, 3, 0, 0) });

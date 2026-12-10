@@ -46,7 +46,12 @@ public partial class App : Application
         updateInstaller.CleanUp();
         var updater = Updater.ForThisApp(updateInstaller, Shutdown);
 
-        var monitor = new BatteryMonitor([new LogitechBatterySource(), new BluetoothBatterySource(), new DualSenseBatterySource()], TimeProvider.System);
+        List<IBatterySource> sources = [new LogitechBatterySource(), new BluetoothBatterySource(), new DualSenseBatterySource()];
+#if DEBUG
+        if (DemoBatterySource.IsRequested)
+            sources.Add(new DemoBatterySource());
+#endif
+        var monitor = new BatteryMonitor(sources, TimeProvider.System);
         DevicesPopup? popup = null;
         shortcuts = new ShortcutService(() => popup?.ShowPopup()); // Never pressed before Load, below.
         popup = new DevicesPopup(monitor, updater, shortcuts, SetShortcut);

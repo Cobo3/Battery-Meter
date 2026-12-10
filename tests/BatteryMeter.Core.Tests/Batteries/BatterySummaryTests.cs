@@ -117,15 +117,6 @@ public class BatterySummaryTests
         Assert.That(BatterySummary.IsLow(new BatteryReading(null, ChargeState.Unknown)), Is.False);
     }
 
-    [TestCase(ChargeState.Charging, "Charging")]
-    [TestCase(ChargeState.Full, "Fully charged")]
-    [TestCase(ChargeState.Discharging, null)]
-    [TestCase(ChargeState.Unknown, null)]
-    public void ChargeText(ChargeState charge, string? expected)
-    {
-        Assert.That(BatterySummary.ChargeText(charge), Is.EqualTo(expected));
-    }
-
     [TestCase(0, "Last seen just now", TestName = "LastSeenText_UnderAMinute_IsJustNow")]
     [TestCase(59, "Last seen 59 min ago", TestName = "LastSeenText_UnderAnHour_IsMinutes")]
     [TestCase(60, "Last seen 1 h ago", TestName = "LastSeenText_AnHour_IsHours")]

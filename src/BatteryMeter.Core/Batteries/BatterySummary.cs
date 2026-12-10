@@ -44,13 +44,6 @@ internal static class BatterySummary
         : battery.IsApproximate ? $"~{battery.Percent}%"
         : $"{battery.Percent}%";
 
-    public static string? ChargeText(ChargeState charge) => charge switch
-    {
-        ChargeState.Charging => "Charging",
-        ChargeState.Full => "Fully charged",
-        _ => null,
-    };
-
     public static string LastSeenText(DateTimeOffset lastSeen, DateTimeOffset now)
     {
         var ago = now - lastSeen;
