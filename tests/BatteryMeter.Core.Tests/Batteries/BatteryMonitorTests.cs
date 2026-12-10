@@ -88,6 +88,62 @@ public class BatteryMonitorTests
         Assert.That(monitor.Devices.Select(device => (device.Device.Name, device.IsConnected)), Is.EqualTo(new[] { ("Keyboard", false), ("Mouse", true) }));
     }
 
+    static DeviceBattery Headset(int percent, ChargeState charge, bool approximate = true) =>
+        new("headset", "G733", DeviceKind.Headset, new BatteryReading(percent, charge, approximate));
+
+    static async Task<BatteryReading> ReadingAfter(params DeviceBattery[] readings)
+    {
+        var source = new SwitchableSource();
+        var monitor = new BatteryMonitor([source], new ManualTime());
+        foreach (var reading in readings)
+        {
+            source.Devices = [reading];
+            await monitor.RefreshAsync();
+        }
+        return monitor.Devices.Single().Device.Battery;
+    }
+
+    [Test]
+    public async Task Refresh_EstimateWhilePluggedIn_HoldsTheLevelReadBefore()
+    {
+        // A voltage measured under charge reads near full whatever the charge.
+        var battery = await ReadingAfter(Headset(37, ChargeState.Discharging), Headset(100, ChargeState.Charging));
+
+        Assert.That(battery, Is.EqualTo(new BatteryReading(37, ChargeState.Charging, IsApproximate: true)));
+    }
+
+    [Test]
+    public async Task Refresh_EstimateStillCharging_KeepsHoldingTheLevelReadBefore()
+    {
+        var battery = await ReadingAfter(Headset(37, ChargeState.Discharging), Headset(100, ChargeState.Charging), Headset(100, ChargeState.Charging));
+
+        Assert.That(battery.Percent, Is.EqualTo(37));
+    }
+
+    [Test]
+    public async Task Refresh_EstimateChargingFromTheFirstReading_HasNoLevel()
+    {
+        var battery = await ReadingAfter(Headset(100, ChargeState.Charging));
+
+        Assert.That(battery, Is.EqualTo(new BatteryReading(null, ChargeState.Charging, IsApproximate: true)));
+    }
+
+    [Test]
+    public async Task Refresh_EstimateAfterUnplugging_IsTheNewReading()
+    {
+        var battery = await ReadingAfter(Headset(37, ChargeState.Discharging), Headset(100, ChargeState.Charging), Headset(46, ChargeState.Discharging));
+
+        Assert.That(battery.Percent, Is.EqualTo(46));
+    }
+
+    [Test]
+    public async Task Refresh_ReportedLevelWhileCharging_IsShownAsRead()
+    {
+        var battery = await ReadingAfter(Headset(37, ChargeState.Discharging, approximate: false), Headset(40, ChargeState.Charging, approximate: false));
+
+        Assert.That(battery.Percent, Is.EqualTo(40));
+    }
+
     [Test]
     public async Task Refresh_WhileRefreshing_JoinsTheRefreshInProgress()
     {

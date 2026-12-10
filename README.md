@@ -42,6 +42,10 @@ Settings live in `~/Library/Application Support/Battery Meter/settings.json`.
 
 On both, levels refresh every 5 minutes and whenever the popup opens.
 
+A level marked `~` is estimated from the battery's voltage (headsets such as the Logitech G733 report nothing else).
+While such a device charges, the charger raises the voltage, so it keeps showing the level it had when it was
+plugged in, or `—` if it was already charging when the app started; the reading is fresh again once it's unplugged.
+
 ## Updates
 
 The popup's last line shows the version running and, checked against this repository's GitHub releases each time

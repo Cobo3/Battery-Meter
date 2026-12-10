@@ -42,7 +42,7 @@ internal sealed class BatteryMonitor(IReadOnlyList<IBatterySource> sources, Time
         {
             var perSource = await Task.WhenAll(sources.Select(ReadOrNothingAsync));
             var now = time.GetUtcNow();
-            var connected = perSource.SelectMany(devices => devices).Select(device => new MonitoredDevice(device, now)).ToList();
+            var connected = perSource.SelectMany(devices => devices).Select(device => new MonitoredDevice(HoldWhileCharging(device), now)).ToList();
             var connectedIds = connected.Select(device => device.Device.Id).ToHashSet();
             var disconnected = Devices.Where(known => !connectedIds.Contains(known.Device.Id)).Select(known => known with { IsConnected = false });
 
@@ -56,6 +56,20 @@ internal sealed class BatteryMonitor(IReadOnlyList<IBatterySource> sources, Time
             IsRefreshing = false;
             Changed?.Invoke();
         }
+    }
+
+    /// <summary>
+    /// A level estimated from the voltage is meaningless while charging: the charger raises the voltage,
+    /// which then reads near full whatever the charge. Such a device keeps the level read before it was
+    /// plugged in, or has none if it was charging from the start.
+    /// </summary>
+    DeviceBattery HoldWhileCharging(DeviceBattery device)
+    {
+        if (!device.Battery.IsApproximate || device.Battery.Charge != ChargeState.Charging)
+            return device;
+
+        var before = Devices.FirstOrDefault(known => known.Device.Id == device.Id)?.Device.Battery.Percent;
+        return device with { Battery = device.Battery with { Percent = before } };
     }
 
     /// <summary>A failing source only loses its own devices.</summary>

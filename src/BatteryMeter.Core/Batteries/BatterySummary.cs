@@ -20,10 +20,10 @@ internal static class BatterySummary
 
     /// <returns>
     /// The lowest battery, whether the device is charging or not connected right now.
-    /// Null when there are no devices.
+    /// Null when no device has a level.
     /// </returns>
     public static MonitoredDevice? Lowest(IReadOnlyList<MonitoredDevice> devices) =>
-        devices.MinBy(device => device.Device.Battery.Percent);
+        devices.MinBy(device => device.Device.Battery.Percent); // MinBy skips null keys
 
     /// <summary>
     /// How the tray icon fills its battery, drawn to the lowest level. Charging shows whichever device
@@ -40,7 +40,9 @@ internal static class BatterySummary
         battery.Percent <= LowPercent && battery.Charge is not (ChargeState.Charging or ChargeState.Full);
 
     public static string PercentText(BatteryReading battery) =>
-        battery.IsApproximate ? $"~{battery.Percent}%" : $"{battery.Percent}%";
+        battery.Percent == null ? "—"
+        : battery.IsApproximate ? $"~{battery.Percent}%"
+        : $"{battery.Percent}%";
 
     public static string? ChargeText(ChargeState charge) => charge switch
     {

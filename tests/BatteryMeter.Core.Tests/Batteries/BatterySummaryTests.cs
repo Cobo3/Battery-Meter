@@ -6,7 +6,7 @@ public class BatterySummaryTests
 {
     static readonly DateTimeOffset now = new(2026, 12, 2, 18, 0, 0, TimeSpan.Zero);
 
-    static MonitoredDevice Device(string name, int percent, ChargeState charge = ChargeState.Discharging, bool approximate = false, bool connected = true) =>
+    static MonitoredDevice Device(string name, int? percent, ChargeState charge = ChargeState.Discharging, bool approximate = false, bool connected = true) =>
         new(new DeviceBattery(name, name, DeviceKind.Mouse, new BatteryReading(percent, charge, approximate)), now, connected);
 
     [Test]
@@ -31,6 +31,14 @@ public class BatterySummaryTests
         var devices = new[] { Device("A", 60), Device("Asleep", 10, connected: false) };
 
         Assert.That(BatterySummary.Lowest(devices)?.Device.Name, Is.EqualTo("Asleep"));
+    }
+
+    [Test]
+    public void Lowest_DeviceWithoutALevel_IsLeftOut()
+    {
+        var devices = new[] { Device("A", 60), Device("Charging", null, ChargeState.Charging, approximate: true) };
+
+        Assert.That(BatterySummary.Lowest(devices)?.Device.Name, Is.EqualTo("A"));
     }
 
     [Test]
@@ -95,6 +103,18 @@ public class BatterySummaryTests
     public void PercentText(bool approximate, string expected)
     {
         Assert.That(BatterySummary.PercentText(new BatteryReading(35, ChargeState.Discharging, approximate)), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void PercentText_NoLevel_IsADash()
+    {
+        Assert.That(BatterySummary.PercentText(new BatteryReading(null, ChargeState.Charging, IsApproximate: true)), Is.EqualTo("—"));
+    }
+
+    [Test]
+    public void IsLow_NoLevel_IsNotLow()
+    {
+        Assert.That(BatterySummary.IsLow(new BatteryReading(null, ChargeState.Unknown)), Is.False);
     }
 
     [TestCase(ChargeState.Charging, "Charging")]

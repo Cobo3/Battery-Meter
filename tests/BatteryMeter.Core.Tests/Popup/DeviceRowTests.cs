@@ -25,6 +25,16 @@ public class DeviceRowTests
     }
 
     [Test]
+    public void NoLevel_EmptyBar()
+    {
+        var headset = new DeviceBattery("headset", "G733", DeviceKind.Headset, new BatteryReading(null, ChargeState.Charging, IsApproximate: true));
+
+        var row = DeviceRow.From(new MonitoredDevice(headset, now), now);
+
+        Assert.That((row.Percent, row.PercentText, row.StatusText), Is.EqualTo((0, "—", "Charging")));
+    }
+
+    [Test]
     public void KeepsTheKind_EachAppPicksItsIcon()
     {
         var row = DeviceRow.From(new MonitoredDevice(chargingMouse, now), now);
