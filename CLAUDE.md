@@ -53,7 +53,7 @@ See README.md for what the app does and how it is laid out.
 - Bluetooth batteries come from `system_profiler SPBluetoothDataType -json` (connected devices only; `~1 s`). It shows
   levels for Apple's accessories but not for third-party BLE ones (a TK-MS317 mouse): those come from the accessory
   power sources (`pmset -g accps`; the private `IOPSCopyPowerSourcesByType(4)`, found with dlsym), matched by name.
-- `BATTERY_METER_DEMO=1` (Debug builds) adds made-up devices, to check the UI without hardware.
+- `BATTERY_METER_DEMO=1` (Debug builds, both apps) adds made-up devices, one per row state (`Core/Batteries/DemoBatterySource`).
 - Logitech doesn't work on macOS yet: HidSharp 2.6.4's macOS backend lists 0 HID devices on macOS 27 / Apple silicon,
   while IOHIDManager called directly from .NET lists them all (no permission needed to enumerate). The fix is an
   IOKit `IHidppTransport` in the Mac app. Only checked on a Mac without a Logitech receiver.
@@ -117,4 +117,8 @@ See README.md for what the app does and how it is laid out.
   (`tell process ... to click menu bar item 1 of last menu bar`). Use `last menu bar`: while a popup is open the
   app is active and `menu bar 1` is its main menu (Apple menu included).
 - UI looks are checked by eye (run the app, open the popup); behaviour behind it lives in testable classes
-  (`BatterySummary`, `BatteryMonitor`, `DeviceRow`).
+  (`BatterySummary`, `BatteryMonitor`, `DeviceRow`). On Windows, `PopupLook` (`--filter Category=Look`) renders the real
+  popup with the demo devices to PNGs half a second apart, from a window off screen (WPF animations only run in a
+  shown window), so nothing opens in front of Toni.
+- The charging glint runs only while the popup shows (WPF: a trigger on the window's `IsVisible`; Mac: `LevelBar`'s
+  timer stops when its window hides). Left running in the hidden popup it cost ~0.5% of a core for good.

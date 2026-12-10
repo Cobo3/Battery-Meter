@@ -17,4 +17,5 @@ One entry per round of design options shown to Toni.
 - Asked for by Toni: a small animated battery by the level instead of the "Charging" line.
 - Options: A animated charging battery glyph (Windows' own BatteryCharging0-10) by the level, green (my pick, his idea);
   B the bar turns green with a running glint; C the same glyph as A, still. Today kept as the first board.
-- Open: his pick. A and B would be the popup's first motion.
+- Picked **B**, with the glint running only along the green fill (2026-12-10). Fully charged: green, no glint. With no
+  level ("—") the bar is empty, so that row keeps "Charging" in words (my call). Turned down: A, C.

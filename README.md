@@ -9,6 +9,7 @@ Windows tray or the macOS menu bar.
   turns green while any connected device charges, and red when the lowest is at 15% or less and not
   charging (red wins over green). Hover for the full list.
 - **Popup**: left-click the icon to see every device. Escape or clicking elsewhere closes it.
+  A charging device's bar turns green, with a glint running along it; fully charged, it stays green.
   A device that is asleep, off or out of range stays in the list, greyed out, with its last known
   level and when it was last seen.
 - **Shortcut**: none by default. Click the keyboard button at the top of the popup (its tooltip shows the

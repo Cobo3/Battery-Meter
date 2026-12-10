@@ -26,8 +26,10 @@ Icons are Segoe MDL2 Assets glyphs: 18 px for a device's kind, 12 px in icon but
 - Icon buttons: transparent, `#3A3A3A` on hover, 4 px corners.
 
 ## Motion
-None in the popup so far: it opens and refreshes without animation. Anything moving would be new.
+One: a charging row's glint, a soft white band (75% at its centre, 30% of the fill wide) crossing the green fill in
+2.2 s, in a loop, clipped to the fill. It runs only while the popup shows. Nothing else moves.
 
 ## Meaning
 - `~` before a percentage: approximate (voltage estimate or coarse steps). `—`: no level known.
-- Green means charging, red means needs charging soon; red wins.
+- Green means charging, red means needs charging soon; red wins on the tray icon. In a row, a green bar is charging or
+  fully charged; the glint says it is still charging. "Charging" in words only when there is no level to fill.
