@@ -11,6 +11,7 @@ internal sealed class HidppDevice(HidppChannel channel, byte index)
     const byte RootFeatureIndex = 0x00;
     const byte RootGetFeature = 0;
     const byte RootGetProtocolVersion = 1;
+    const ushort DeviceInformation = 0x0003;
     const ushort DeviceNameAndType = 0x0005;
 
     readonly Dictionary<ushort, byte?> featureIndices = [];
@@ -32,6 +33,20 @@ internal sealed class HidppDevice(HidppChannel channel, byte index)
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// The device's own serial, from feature 0x0003 (Device Information), as 8 hex digits: the same whichever
+    /// receiver slot or connection the device answers from. Null if the device has none to give.
+    /// </summary>
+    public async Task<string?> GetUnitIdAsync(CancellationToken cancellation)
+    {
+        if (await FindFeatureAsync(DeviceInformation, cancellation) is not { } feature)
+            return null;
+
+        // getDeviceInfo: entity count, then the unit id.
+        var unitId = (await channel.RequestAsync(index, feature, 0, [], cancellation)).AsSpan(1, 4);
+        return unitId.ContainsAnyExcept((byte)0) ? Convert.ToHexString(unitId) : null;
     }
 
     public async Task<string?> GetNameAsync(CancellationToken cancellation)

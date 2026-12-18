@@ -56,7 +56,16 @@ sealed class SimulatedDevice
     readonly List<ushort> features = [0x0000];
     string? name;
     byte type;
+    uint unitId;
     readonly Dictionary<ushort, byte[]> batteryReplies = [];
+
+    /// <summary>Has feature 0x0003, so it reports its own unit id.</summary>
+    public SimulatedDevice WithUnitId(uint id)
+    {
+        features.Add(0x0003);
+        unitId = id;
+        return this;
+    }
 
     /// <summary>Has feature 0x0005, so it reports its own name and type.</summary>
     public SimulatedDevice Named(string deviceName, byte deviceType)
@@ -86,6 +95,8 @@ sealed class SimulatedDevice
         {
             0x0000 when function == 0 => [(byte)Math.Max(0, features.IndexOf((ushort)(parameters[0] << 8 | parameters[1]))), 0, 0],
             0x0000 when function == 1 => [4, 2, parameters[2]],
+            // getDeviceInfo: entity count, unit id, transports, model ids (an MX Master 4 on Bolt), extended model id, capabilities.
+            0x0003 when function == 0 => [3, (byte)(unitId >> 24), (byte)(unitId >> 16), (byte)(unitId >> 8), (byte)unitId, 0x00, 0x0E, 0xB0, 0x42, 0, 0, 0, 0, 0, 0],
             0x0005 when function == 0 => [(byte)name!.Length],
             0x0005 when function == 1 => System.Text.Encoding.ASCII.GetBytes(name!.PadRight(name.Length + 16, '\0').Substring(parameters[0], 16)),
             0x0005 when function == 2 => [type],
