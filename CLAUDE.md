@@ -20,6 +20,10 @@ See README.md for what the app does and how it is laid out.
   short and long and `Collections` opens it once. Its paths are IOService paths; `InterfaceKey` leaves them whole.
 - Index 0xFF: a direct device answers the root ping with protocol 4.x; a receiver answers with a 1.0 error,
   and its paired devices are at 1-6.
+- A device can be paired to one receiver in several slots (Toni's MX Master 4 was in 2, 3 and 4, only one connected;
+  the others answer a ping with 1.0 error 0x04, empty ones 0x09), and it moves slot when paired again. So a device's
+  id is its unit id (feature 0x0003, `logitech:8B08742C`), the same one the receiver's pairing info holds; only a
+  device without one (all zeros or no 0x0003) falls back to `logitech:{InterfaceKey}:{slot}`.
 - The G733 has no percentage feature, only 0x1F20 (ADC measurement, millivolts); `LiIonCurve` estimates.
 - Only one refresh at a time (`BatteryMonitor` joins the running one): two channels with the same software
   id on one device would take each other's replies.

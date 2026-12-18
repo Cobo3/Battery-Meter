@@ -88,6 +88,54 @@ public class LogitechBatterySourceTests
     }
 
     [Test]
+    public async Task DeviceWithUnitId_IsIdentifiedByIt()
+    {
+        var receiver = new SimulatedHidpp()
+            .With(4, new SimulatedDevice().Named("MX Master 4", TypeMouse).WithUnitId(0x8B08742C).WithBattery(HidppBatteryFeatures.UnifiedBattery, 45, 4, 0, 0));
+
+        var devices = await Read(receiver);
+
+        Assert.That(devices.Select(device => device.Id), Is.EqualTo(new[] { "logitech:8B08742C" }));
+    }
+
+    [Test]
+    public async Task DeviceThatMovesToAnotherSlot_StaysOneRow()
+    {
+        var mouse = new SimulatedDevice().Named("MX Master 4", TypeMouse).WithUnitId(0x8B08742C).WithBattery(HidppBatteryFeatures.UnifiedBattery, 45, 4, 0, 0);
+        var source = new ReceiverSource(new SimulatedHidpp().With(2, mouse));
+        var monitor = new BatteryMonitor([source], new ManualTime());
+
+        await monitor.RefreshAsync();
+        source.Receiver = new SimulatedHidpp().With(4, mouse);
+        await monitor.RefreshAsync();
+
+        Assert.That(monitor.Devices.Select(device => (device.Device.Name, device.IsConnected)), Is.EqualTo(new[] { ("MX Master 4", true) }));
+    }
+
+    [Test]
+    public async Task DevicePairedInTwoSlots_IsReadOnce()
+    {
+        var mouse = new SimulatedDevice().Named("MX Master 4", TypeMouse).WithUnitId(0x8B08742C).WithBattery(HidppBatteryFeatures.UnifiedBattery, 45, 4, 0, 0);
+        var receiver = new SimulatedHidpp().With(2, mouse).With(4, mouse);
+
+        var devices = await Read(receiver);
+
+        Assert.That(devices.Select(device => device.Id), Is.EqualTo(new[] { "logitech:8B08742C" }));
+    }
+
+    [Test]
+    public async Task DeviceWithoutUnitId_IsIdentifiedByItsSlot()
+    {
+        var receiver = new SimulatedHidpp()
+            .With(1, new SimulatedDevice().WithUnitId(0).WithBattery(HidppBatteryFeatures.UnifiedBattery, 65, 4, 0, 0))
+            .With(2, new SimulatedDevice().WithBattery(HidppBatteryFeatures.UnifiedBattery, 45, 4, 0, 0));
+
+        var devices = await Read(receiver);
+
+        Assert.That(devices.Select(device => device.Id), Is.EqualTo(new[] { "logitech:receiver:01", "logitech:receiver:02" }));
+    }
+
+    [Test]
     public async Task AsleepDevice_IsLeftOutAndTheOthersStillRead()
     {
         var receiver = new SimulatedHidpp()
@@ -97,5 +145,13 @@ public class LogitechBatterySourceTests
         var devices = await Read(receiver);
 
         Assert.That(devices.Select(device => device.Id), Is.EqualTo(new[] { "logitech:receiver:02" }));
+    }
+
+    /// <summary>Reads whatever receiver the test plugs in, as the real source reads the plugged-in ones.</summary>
+    sealed class ReceiverSource(SimulatedHidpp receiver) : IBatterySource
+    {
+        public SimulatedHidpp Receiver { get; set; } = receiver;
+
+        public Task<IReadOnlyList<DeviceBattery>> ReadAsync(CancellationToken cancellation) => Read(Receiver);
     }
 }
